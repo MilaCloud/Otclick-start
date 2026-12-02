@@ -1,0 +1,1148 @@
+<section id="Home"><!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Отклик — интеллектуальный помощник для трудоустройства</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{
+  /* semantic tokens */
+  --ink:#0C1420; --text:#2B3647; --muted:#5A6678; --line:#E2E7EF; --line-strong:#C9D2E0;
+  --bg:#F5F7FA; --surface:#FFFFFF; --surface-alt:#F0F3F8;
+  --primary:#1B4DD8; --primary-dark:#13399F; --primary-soft:#E9EFFF; --on-primary:#FFFFFF;
+  --ok:#0A6E45; --ok-soft:#E4F2EB; --warn:#8A5200; --warn-soft:#FBF0DC; --risk:#A32B20; --risk-soft:#FAEAE8;
+  --r:6px; --r-lg:10px;
+  --s1:4px; --s2:8px; --s3:16px; --s4:24px; --s5:32px; --s6:48px; --s7:72px;
+  --font-h:"Plus Jakarta Sans",system-ui,sans-serif; --font-b:Inter,system-ui,sans-serif;
+  --dur:180ms;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.6 var(--font-b);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--font-h);color:var(--ink);letter-spacing:-.02em;margin:0 0 var(--s2);line-height:1.2}
+h1{font-size:clamp(32px,4.4vw,52px);letter-spacing:-.03em}
+h2{font-size:clamp(24px,2.8vw,34px)}
+h3{font-size:19px}
+h4{font-size:16px}
+p{margin:0 0 var(--s3)}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+svg{display:block}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:2px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:12px 16px;z-index:100}
+.skip:focus{left:8px;top:8px}
+.shell{max-width:1200px;margin:0 auto;padding:0 var(--s4)}
+.icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.icon-sm{width:16px;height:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header */
+.header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.navbar{display:flex;align-items:center;gap:var(--s4);height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--font-h);font-weight:700;font-size:19px;color:var(--ink)}
+.logo:hover{text-decoration:none}
+.logo-mark{width:32px;height:32px;border-radius:var(--r);background:var(--primary);color:#fff;display:grid;place-items:center}
+.nav{display:flex;gap:var(--s1);margin-left:auto}
+.nav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r);font-size:14px;font-weight:500;color:var(--muted)}
+.nav a:hover{background:var(--surface-alt);color:var(--ink);text-decoration:none}
+.nav a[aria-current="page"]{background:var(--primary-soft);color:var(--primary-dark);font-weight:600}
+.nav-cta{display:flex}
+.menu-btn{display:none;width:44px;height:44px;margin-left:auto;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);cursor:pointer}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:44px;padding:0 18px;border-radius:var(--r);border:1px solid transparent;font-size:15px;font-weight:600;cursor:pointer;transition:background var(--dur),border-color var(--dur),color var(--dur)}
+.btn:hover{text-decoration:none}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+.btn-ghost:hover{background:var(--surface-alt);border-color:var(--muted)}
+.btn-light{background:var(--surface);color:var(--primary-dark);border-color:transparent}
+.btn-light:hover{background:var(--primary-soft)}
+.btn-sm{min-height:40px;padding:0 14px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* page routing */
+.page{display:none}
+.page.is-active{display:block}
+
+/* hero */
+.hero{background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:var(--s6);align-items:center;padding:var(--s7) 0}
+.eyebrow{display:inline-flex;align-items:center;gap:var(--s2);padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface-alt);font-size:13px;font-weight:600;color:var(--muted);margin-bottom:var(--s4)}
+.eyebrow svg{color:var(--primary)}
+.lede{font-size:18px;color:var(--muted);max-width:560px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s4) 0 var(--s4)}
+.proof{display:flex;flex-wrap:wrap;gap:var(--s4);font-size:13px;color:var(--muted)}
+.proof span{display:flex;align-items:center;gap:var(--s2)}
+.proof svg{color:var(--ok)}
+
+/* preview card */
+.preview{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:0 12px 32px rgba(12,20,32,.07)}
+.preview-bar{display:flex;align-items:center;justify-content:space-between;padding:12px var(--s3);border-bottom:1px solid var(--line);background:var(--surface-alt);font-size:12px;color:var(--muted);font-weight:600}
+.preview-body{padding:var(--s4)}
+.score-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s3);padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
+.score{font-family:var(--font-h);font-size:44px;font-weight:700;color:var(--ink);line-height:1}
+.score small{font-size:14px;color:var(--muted);font-weight:500}
+.label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border-bottom:0;padding-bottom:0}
+
+/* status badge: icon + text, never colour alone */
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.part{background:var(--warn-soft);color:var(--warn)}
+.badge.no{background:var(--risk-soft);color:var(--risk)}
+
+/* sections */
+.section{padding:var(--s7) 0}
+.section--surface{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.section-head{max-width:720px;margin-bottom:var(--s5)}
+.section-head p{color:var(--muted);margin-bottom:0}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3)}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
+.card p{font-size:14px;color:var(--muted);margin-bottom:0}
+.card-icon{width:40px;height:40px;border-radius:var(--r);background:var(--primary-soft);color:var(--primary-dark);display:grid;place-items:center;margin-bottom:var(--s3)}
+.step-no{font-family:var(--font-h);font-weight:700;font-size:13px;color:var(--primary);margin-bottom:var(--s2)}
+.cta{background:var(--ink);color:#fff;border-radius:var(--r-lg);padding:var(--s6);display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+.cta h2{color:#fff;margin-bottom:var(--s2)}
+.cta p{color:#AAB6C8;margin:0;max-width:560px}
+
+/* page header */
+.page-head{background:var(--surface);border-bottom:1px solid var(--line);padding:var(--s5) 0}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:var(--s2)}
+.page-head h1{font-size:clamp(28px,3.4vw,40px)}
+.page-head p{color:var(--muted);max-width:720px;margin-bottom:0}
+
+/* workspace */
+.work{display:grid;grid-template-columns:240px 1fr;gap:var(--s4);padding:var(--s5) var(--s4) var(--s7)}
+.aside{position:sticky;top:92px;align-self:start}
+.aside-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.aside-title{padding:12px var(--s3);border-bottom:1px solid var(--line);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.aside-link{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 var(--s3);background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font-size:14px;font-weight:500;color:var(--text);cursor:pointer}
+.aside-link:last-child{border-bottom:0}
+.aside-link:hover{background:var(--surface-alt)}
+.aside-link[aria-current="true"]{background:var(--primary-soft);color:var(--primary-dark);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
+.aside-note{padding:var(--s3);font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);margin-top:var(--s3)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
+.panel+.panel{margin-top:var(--s3)}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s4)}
+.panel-head p{font-size:14px;color:var(--muted);margin:4px 0 0}
+
+/* forms */
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.field{display:block}
+.field>label,.field-label{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.hint{display:block;font-size:13px;color:var(--muted);margin-bottom:var(--s2)}
+textarea,input[type=text],select{width:100%;min-height:44px;padding:11px 12px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);transition:border-color var(--dur),box-shadow var(--dur)}
+textarea{min-height:230px;resize:vertical;line-height:1.55}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.counter{font-size:12px;color:var(--muted);margin-top:6px;text-align:right}
+.field-error{display:none;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600;color:var(--risk)}
+.field-error.is-shown{display:flex}
+.is-invalid{border-color:var(--risk)!important}
+.callout{display:flex;gap:10px;padding:12px var(--s3);background:var(--primary-soft);border-left:3px solid var(--primary);border-radius:var(--r);font-size:14px;color:#1F3250}
+.callout svg{flex:none;color:var(--primary-dark);margin-top:2px}
+.form-actions{display:flex;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s4)}
+.status{display:none;align-items:center;gap:10px;margin-top:var(--s3);padding:12px var(--s3);background:var(--surface-alt);border-radius:var(--r);font-size:14px;font-weight:500}
+.status.is-shown{display:flex}
+.spinner{width:18px;height:18px;border:2px solid var(--line-strong);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* results */
+.result-top{display:grid;grid-template-columns:220px 1fr;gap:var(--s4);align-items:center}
+.score-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4);background:var(--surface-alt)}
+.score-box .score{font-size:52px}
+.score-box p{font-size:13px;color:var(--muted);margin:var(--s2) 0 0}
+.meters{display:grid;gap:12px}
+.meter{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:12px;font-size:14px}
+.meter-track{height:8px;background:var(--surface-alt);border-radius:999px;overflow:hidden}
+.meter-fill{height:100%;background:var(--primary);border-radius:999px}
+.meter b{text-align:right;font-variant-numeric:tabular-nums}
+.table-scroll{overflow-x:auto;margin-top:var(--s4);border:1px solid var(--line);border-radius:var(--r-lg)}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{padding:14px var(--s3);text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:14px}
+th{background:var(--surface-alt);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td strong{color:var(--ink)}
+.td-note{color:var(--muted)}
+.rec{display:grid;grid-template-columns:32px 1fr;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.rec:last-of-type{border-bottom:0}
+.rec-no{width:32px;height:32px;border-radius:var(--r);background:var(--primary-soft);color:var(--primary-dark);display:grid;place-items:center;font-weight:700;font-size:13px;font-family:var(--font-h)}
+.rec p{font-size:14px;color:var(--muted);margin:4px 0 0}
+
+/* letter */
+.letter-out{background:var(--surface-alt);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4);font-size:15px;line-height:1.7;white-space:pre-wrap;min-height:200px}
+
+/* interview */
+.interview{display:grid;grid-template-columns:1fr 300px;gap:var(--s3)}
+.q-no{font-size:13px;font-weight:600;color:var(--primary);margin-bottom:var(--s2)}
+.q-text{font-family:var(--font-h);font-size:22px;line-height:1.35;color:var(--ink);margin-bottom:var(--s4)}
+.feedback{display:none;margin-top:var(--s3);padding:var(--s3);border:1px solid var(--ok);background:var(--ok-soft);border-radius:var(--r);font-size:14px}
+.feedback.is-shown{display:block}
+.feedback strong{display:flex;align-items:center;gap:8px;color:var(--ok);margin-bottom:6px}
+.timer{font-family:var(--font-h);font-size:40px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin:var(--s2) 0}
+.tips{list-style:none;margin:var(--s3) 0 0;padding:0}
+.tips li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.tips svg{flex:none;color:var(--primary);margin-top:2px}
+
+/* tracker */
+.board{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:var(--s3);overflow-x:auto;padding-bottom:var(--s2)}
+.col{background:var(--surface-alt);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px}
+.col-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:13px;font-weight:600;color:var(--ink)}
+.col-count{min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.job{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:var(--s2)}
+.job b{display:block;font-size:14px;color:var(--ink)}
+.job span{display:block;font-size:13px;color:var(--muted);margin:2px 0 10px}
+.job-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.col-add{width:100%;min-height:44px;background:transparent;border:1px dashed var(--line-strong);border-radius:var(--r);color:var(--muted);font-size:14px;cursor:pointer}
+.col-add:hover{background:var(--surface);color:var(--primary-dark);border-color:var(--primary)}
+
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:var(--r-lg);padding:0;width:min(480px,92vw);box-shadow:0 24px 60px rgba(12,20,32,.24)}
+dialog::backdrop{background:rgba(12,20,32,.55)}
+.dialog-in{padding:var(--s4)}
+.dialog-grid{display:grid;gap:var(--s3)}
+
+/* dashboard */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin-bottom:var(--s3)}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
+.stat b{display:block;font-family:var(--font-h);font-size:34px;color:var(--ink);margin-top:var(--s2)}
+.feed{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s3);align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
+.feed:last-child{border-bottom:0}
+.feed-dot{width:32px;height:32px;border-radius:var(--r);display:grid;place-items:center;background:var(--primary-soft);color:var(--primary-dark)}
+.feed time{font-size:13px;color:var(--muted);white-space:nowrap}
+
+/* docs */
+.docs{display:grid;grid-template-columns:260px 1fr;gap:var(--s4);padding:var(--s5) var(--s4) var(--s7)}
+.doc-block{scroll-margin-top:100px}
+.doc-block+.doc-block{margin-top:var(--s3)}
+.list{margin:0 0 var(--s3);padding-left:20px}
+.list li{margin-bottom:6px;font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.mini{border:1px solid var(--line);border-radius:var(--r);padding:var(--s3)}
+.mini h4{margin-bottom:4px}
+.mini p{font-size:14px;color:var(--muted);margin:0}
+
+/* footer */
+footer{background:var(--ink);color:#B8C3D4;padding:var(--s6) 0 var(--s4)}
+.foot{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:var(--s5)}
+.foot p{font-size:14px;max-width:320px}
+.foot .logo{color:#fff;margin-bottom:var(--s3)}
+.foot b{display:block;color:#fff;font-size:13px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:12px}
+.foot a{display:block;color:#B8C3D4;font-size:14px;padding:5px 0}
+.foot a:hover{color:#fff}
+.foot-bottom{display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid #243149;font-size:13px;color:#8C9AB0}
+
+@media(max-width:1024px){
+  .hero-grid{gap:var(--s4)}
+  .grid-4{grid-template-columns:1fr 1fr}
+  .work,.docs{grid-template-columns:1fr}
+  .aside,.doc-aside{position:static}
+  .interview{grid-template-columns:1fr}
+  .foot{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  .nav,.nav-cta{display:none}
+  .nav.is-open{display:flex;position:absolute;left:0;right:0;top:68px;flex-direction:column;gap:0;padding:var(--s2) var(--s4) var(--s3);background:var(--surface);border-bottom:1px solid var(--line)}
+  .nav.is-open a{min-height:48px}
+  .menu-btn{display:flex}
+  .hero-grid{grid-template-columns:1fr;padding:var(--s5) 0}
+  .grid-3,.fields,.two,.stats{grid-template-columns:1fr}
+  .result-top{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .shell{padding:0 var(--s3)}
+  .section{padding:var(--s6) 0}
+  .work,.docs{padding:var(--s4) var(--s3) var(--s6)}
+  .panel,.cta{padding:var(--s3)}
+  .grid-4{grid-template-columns:1fr}
+  .meter{grid-template-columns:110px 1fr 36px;font-size:13px}
+  .form-actions .btn,.hero-actions .btn{width:100%}
+  .foot{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+
+<header class="header">
+  <div class="shell navbar">
+    <a class="logo" href="#page:Главная">
+      <span class="logo-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h11"/><path d="m11 7 5 5-5 5"/><path d="M19 5v14"/></svg></span>
+      Отклик
+    </a>
+    <nav class="nav" id="nav" aria-label="Основная навигация">
+      <a href="#page:Главная" data-nav="Главная">Главная</a>
+      <a href="#page:Анализ" data-nav="Анализ">Анализ резюме</a>
+      <a href="#page:Письмо" data-nav="Письмо">Письмо</a>
+      <a href="#page:Интервью" data-nav="Интервью">Тренажёр</a>
+      <a href="#page:Трекер" data-nav="Трекер">Трекер</a>
+      <a href="#page:Кабинет" data-nav="Кабинет">Кабинет</a>
+      <a href="#page:Проект" data-nav="Проект">О проекте</a>
+    </nav>
+    <div class="nav-cta"><a class="btn btn-primary btn-sm" href="#page:Анализ">Начать анализ</a></div>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+</section>
+<section id="Главная">
+<section class="page" data-page="Главная" aria-label="Главная">
+  <div class="hero">
+    <div class="shell hero-grid">
+      <div>
+        <span class="eyebrow"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z"/><path d="m9 12 2 2 4-4"/></svg>HRTech · анализ без выдуманных навыков</span>
+        <h1>Проверьте резюме до того, как отправите отклик</h1>
+        <p class="lede">«Отклик» сопоставляет ваш опыт с требованиями конкретной вакансии, показывает матрицу покрытия с объяснением каждого статуса и помогает подготовиться к собеседованию.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#page:Анализ">Проверить соответствие
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="m13 7 5 5-5 5"/></svg></a>
+          <a class="btn btn-ghost" href="#how">Как это работает</a>
+        </div>
+        <div class="proof">
+          <span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Каждый вывод с обоснованием</span>
+          <span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Данные остаются у пользователя</span>
+        </div>
+      </div>
+      <div class="preview">
+        <div class="preview-bar"><span>Junior Data Engineer</span><span>Отчёт анализа</span></div>
+        <div class="preview-body">
+          <div class="score-head">
+            <div><span class="label">Соответствие вакансии</span><div class="score">78<small>/100</small></div></div>
+            <span class="badge ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Хорошая база</span>
+          </div>
+          <div class="row"><span>Python</span><span class="badge ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Закрыто</span></div>
+          <div class="row"><span>SQL и PostgreSQL</span><span class="badge ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Закрыто</span></div>
+          <div class="row"><span>Docker</span><span class="badge part"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>Частично</span></div>
+          <div class="row"><span>Apache Airflow</span><span class="badge no"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Не подтверждено</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section section--surface" id="how">
+    <div class="shell">
+      <div class="section-head">
+        <h2>Три шага от вакансии к плану действий</h2>
+        <p>Сервис не ставит абстрактную оценку: для каждого требования видно, чем оно подтверждено в резюме и что делать дальше.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card"><div class="step-no">ШАГ 01</div><h3>Добавьте два текста</h3><p>Резюме и описание выбранной вакансии. Анализ всегда привязан к конкретной должности.</p></article>
+        <article class="card"><div class="step-no">ШАГ 02</div><h3>Получите матрицу</h3><p>Требования делятся на закрытые, частично закрытые и не подтверждённые резюме, с пояснением.</p></article>
+        <article class="card"><div class="step-no">ШАГ 03</div><h3>Доработайте отклик</h3><p>Правки резюме, черновик письма и тренировка ответов на вопросы по этой же вакансии.</p></article>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="shell">
+      <div class="section-head">
+        <h2>Четыре раздела вместо разрозненных сервисов</h2>
+        <p>Результаты анализа переиспользуются дальше: письмо строится на подтверждённых фактах, а вопросы тренажёра — на требованиях вакансии и найденных пробелах.</p>
+      </div>
+      <div class="grid-4">
+        <article class="card">
+          <div class="card-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h5"/></svg></div>
+          <h3>Анализ резюме</h3><p>Матрица покрытия требований и приоритетные улучшения.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 3z"/><path d="M8 9h8M8 12h5"/></svg></div>
+          <h3>Сопроводительное письмо</h3><p>Черновик только из фактов, которые есть в резюме.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.4"/><path d="M5.5 20c1-3.3 3.4-5 6.5-5s5.5 1.7 6.5 5"/></svg></div>
+          <h3>Тренажёр интервью</h3><p>Вопросы по вакансии и разбор структуры ответа.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 10h16M10 5v14"/></svg></div>
+          <h3>Трекер откликов</h3><p>Вакансии, статусы, даты интервью и следующие шаги.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="section section--surface">
+    <div class="shell">
+      <div class="section-head"><h2>Кому подходит</h2><p>Сценарий один, но задача у каждого сегмента своя.</p></div>
+      <div class="grid-4">
+        <article class="card"><h3>Студенты</h3><p>Первое резюме, стажировка, понимание требований работодателя.</p></article>
+        <article class="card"><h3>Начинающие специалисты</h3><p>Каких навыков не хватает и как описать учебные проекты.</p></article>
+        <article class="card"><h3>Специалисты с опытом</h3><p>Адаптация резюме под новую роль или работодателя.</p></article>
+        <article class="card"><h3>Смена профессии</h3><p>Поиск переносимых навыков и направлений обучения.</p></article>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="shell">
+      <div class="cta">
+        <div><h2>Начните с одной вакансии</h2><p>Вставьте резюме и описание должности — отчёт с матрицей требований формируется за один шаг.</p></div>
+        <a class="btn btn-light" href="#page:Анализ">Перейти к анализу</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</section>
+<section id="Анализ">
+<section class="page" data-page="Анализ" aria-label="Анализ резюме">
+  <div class="page-head"><div class="shell">
+    <p class="crumb">Отклик / Анализ резюме</p>
+    <h1>Анализ соответствия вакансии</h1>
+    <p>Добавьте резюме и текст вакансии. Сервис выделит требования и найдёт подтверждения в вашем опыте.</p>
+  </div></div>
+  <div class="shell work">
+    <aside class="aside" aria-label="Этапы анализа">
+      <div class="aside-box">
+        <p class="aside-title">Этапы</p>
+        <a class="aside-link" href="#analysisForm" aria-current="true"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8"/></svg>1. Исходные данные</a>
+        <a class="aside-link" href="#analysisResult"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>2. Матрица требований</a>
+        <a class="aside-link" href="#analysisRecs"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14"/><path d="m7 16 8-8 2 2-8 8H7z"/></svg>3. Рекомендации</a>
+      </div>
+      <p class="aside-note">Статус «не подтверждено» означает только отсутствие информации в резюме, а не отсутствие навыка у кандидата.</p>
+    </aside>
+
+    <div>
+      <div class="panel" id="analysisForm">
+        <div class="panel-head">
+          <div><h2>Исходные данные</h2><p>Вставьте текст. В учебном прототипе данные обрабатываются локально в браузере.</p></div>
+          <button class="btn btn-ghost btn-sm" id="exampleBtn" type="button">Заполнить примером</button>
+        </div>
+        <div class="fields">
+          <div class="field">
+            <label for="resumeText">Текст резюме</label>
+            <span class="hint" id="resumeHint">Опыт, проекты, образование и навыки. Минимум 80 символов.</span>
+            <textarea id="resumeText" aria-describedby="resumeHint resumeCount" required></textarea>
+            <p class="counter" id="resumeCount">0 символов</p>
+            <p class="field-error" id="resumeError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте текст резюме, не менее 80 символов.</p>
+          </div>
+          <div class="field">
+            <label for="vacancyText">Текст вакансии</label>
+            <span class="hint" id="vacancyHint">Полное описание должности с блоком требований.</span>
+            <textarea id="vacancyText" aria-describedby="vacancyHint vacancyCount" required></textarea>
+            <p class="counter" id="vacancyCount">0 символов</p>
+            <p class="field-error" id="vacancyError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте описание вакансии, не менее 80 символов.</p>
+          </div>
+        </div>
+        <div class="callout">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <span>Сервис не добавляет в резюме навыки, которых нет в исходном тексте. Все формулировки нужно проверить перед отправкой работодателю.</span>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" id="resetBtn" type="button">Очистить поля</button>
+          <button class="btn btn-primary" id="analyzeBtn" type="button">Проанализировать резюме</button>
+        </div>
+        <p class="status" id="analysisStatus" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="analysisStatusText">Структурируем требования и ищем подтверждения…</span></p>
+      </div>
+
+      <div class="panel" id="analysisResult" hidden>
+        <div class="panel-head">
+          <div><h2>Матрица требований</h2><p>Junior Data Engineer · демонстрационный расчёт прототипа</p></div>
+          <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Сохранить отчёт</button>
+        </div>
+        <div class="result-top">
+          <div class="score-box">
+            <span class="label">Соответствие</span>
+            <div class="score">78<small>/100</small></div>
+            <p>Хорошая база. Сначала раскройте два частично закрытых требования.</p>
+          </div>
+          <div class="meters">
+            <div class="meter"><span>Технические навыки</span><div class="meter-track"><div class="meter-fill" style="width:74%"></div></div><b>74</b></div>
+            <div class="meter"><span>Инструменты</span><div class="meter-track"><div class="meter-fill" style="width:63%"></div></div><b>63</b></div>
+            <div class="meter"><span>Командная работа</span><div class="meter-track"><div class="meter-fill" style="width:72%"></div></div><b>72</b></div>
+            <div class="meter"><span>Образование</span><div class="meter-track"><div class="meter-fill" style="width:100%"></div></div><b>100</b></div>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption class="sr">Соответствие требований вакансии данным резюме</caption>
+            <thead><tr><th scope="col">Требование</th><th scope="col">Статус</th><th scope="col">Обоснование и рекомендация</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Python</strong></td><td><span class="badge ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Закрыто</span></td><td class="td-note">Описан учебный ETL-пайплайн на Python. Добавьте объём данных и результат.</td></tr>
+              <tr><td><strong>SQL и PostgreSQL</strong></td><td><span class="badge ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Закрыто</span></td><td class="td-note">Указан опыт аналитических запросов, СУБД названа явно.</td></tr>
+              <tr><td><strong>Docker</strong></td><td><span class="badge part"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Частично</span></td><td class="td-note">Инструмент упомянут, но не описан сценарий применения в проекте.</td></tr>
+              <tr><td><strong>Apache Airflow</strong></td><td><span class="badge no"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Не подтверждено</span></td><td class="td-note">Упоминаний нет. Не добавляйте навык без реального опыта, зафиксируйте его как цель обучения.</td></tr>
+              <tr><td><strong>Командная разработка</strong></td><td><span class="badge part"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Частично</span></td><td class="td-note">Командный проект назван, но не раскрыты ваша роль и процесс работы с Git.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="analysisRecs" hidden>
+        <div class="panel-head"><div><h2>Приоритетные улучшения</h2><p>Сначала изменения с наибольшим влиянием на соответствие вакансии.</p></div></div>
+        <div class="rec"><span class="rec-no">01</span><div><h4>Подтвердите практику с Docker</h4><p>Укажите, в каком проекте применяли контейнеры, что запускали и какой результат получили.</p></div></div>
+        <div class="rec"><span class="rec-no">02</span><div><h4>Раскройте роль в командном проекте</h4><p>Добавьте размер команды, личную зону ответственности, процесс ревью и итог проекта.</p></div></div>
+        <div class="rec"><span class="rec-no">03</span><div><h4>Не добавляйте Airflow без опыта</h4><p>Подготовьте честный ответ для интервью и короткий план изучения инструмента.</p></div></div>
+        <div class="form-actions">
+          <a class="btn btn-ghost" href="#page:Письмо">Создать письмо</a>
+          <a class="btn btn-primary" href="#page:Трекер">Сохранить в трекер</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</section>
+<section id="Письмо">
+<section class="page" data-page="Письмо" aria-label="Сопроводительное письмо">
+  <div class="page-head"><div class="shell">
+    <p class="crumb">Отклик / Сопроводительное письмо</p>
+    <h1>Черновик сопроводительного письма</h1>
+    <p>Письмо собирается только из подтверждённых фактов анализа. Проверьте и отредактируйте текст перед отправкой.</p>
+  </div></div>
+  <div class="shell work">
+    <aside class="aside" aria-label="Подсказки по письму">
+      <div class="aside-box">
+        <p class="aside-title">Структура письма</p>
+        <span class="aside-link">1. Зачем пишете</span>
+        <span class="aside-link">2. Подтверждённый опыт</span>
+        <span class="aside-link">3. Ответ на пробелы</span>
+        <span class="aside-link">4. Следующий шаг</span>
+      </div>
+      <p class="aside-note">Объём письма 900–1400 символов. Не повторяйте резюме целиком, выберите два релевантных примера.</p>
+    </aside>
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div><h2>Параметры</h2><p>Данные подставляются из последнего анализа, их можно изменить.</p></div></div>
+        <div class="fields">
+          <div class="field"><label for="letterRole">Должность</label><input type="text" id="letterRole" value="Junior Data Engineer"></div>
+          <div class="field"><label for="letterCompany">Компания</label><input type="text" id="letterCompany" value="Технологическая компания"></div>
+          <div class="field"><label for="letterTone">Тональность</label>
+            <select id="letterTone"><option value="business">Деловая сдержанная</option><option value="motivated">Деловая с акцентом на мотивацию</option></select>
+          </div>
+          <div class="field"><label for="letterFocus">Главный аргумент</label>
+            <select id="letterFocus"><option value="project">Учебный ETL-проект</option><option value="sql">Опыт работы с SQL</option><option value="team">Командная работа</option></select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <span class="hint" style="margin:0">Текст формируется локально по шаблону прототипа.</span>
+          <button class="btn btn-primary" id="letterBtn" type="button">Сформировать письмо</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Результат</h2><p id="letterMeta">Письмо ещё не сформировано.</p></div>
+          <button class="btn btn-ghost btn-sm" id="copyBtn" type="button">Скопировать текст</button>
+        </div>
+        <div class="letter-out" id="letterOut" role="region" aria-live="polite" aria-label="Текст письма">Нажмите «Сформировать письмо», чтобы получить черновик на основе параметров выше.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</section>
+<section id="Интервью">
+<section class="page" data-page="Интервью" aria-label="Тренажёр собеседования">
+  <div class="page-head"><div class="shell">
+    <p class="crumb">Отклик / Тренажёр собеседования</p>
+    <h1>Тренировка собеседования</h1>
+    <p>Вопросы построены на требованиях вакансии и пробелах, найденных при анализе резюме.</p>
+  </div></div>
+  <div class="shell work">
+    <aside class="aside" aria-label="План сессии">
+      <div class="aside-box">
+        <p class="aside-title">План сессии</p>
+        <button class="aside-link" type="button" data-q="0" aria-current="true">1. Технический опыт</button>
+        <button class="aside-link" type="button" data-q="1">2. Практический кейс</button>
+        <button class="aside-link" type="button" data-q="2">3. Командная работа</button>
+        <button class="aside-link" type="button" data-q="3">4. Мотивация</button>
+      </div>
+      <p class="aside-note">Таймер можно не использовать: ограничение по времени включается вручную.</p>
+    </aside>
+    <div class="interview">
+      <div class="panel">
+        <p class="q-no" id="qNo">Вопрос 1 из 4</p>
+        <h2 class="q-text" id="qText">Расскажите о проекте, где вы использовали Python для обработки данных. Какую задачу вы решали?</h2>
+        <div class="field">
+          <label for="answerText">Ваш ответ</label>
+          <span class="hint" id="answerHint">Структура: ситуация, ваша задача, действия, измеримый результат.</span>
+          <textarea id="answerText" aria-describedby="answerHint answerCount"></textarea>
+          <p class="counter" id="answerCount">0 символов</p>
+          <p class="field-error" id="answerError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Напишите ответ не короче 60 символов.</p>
+        </div>
+        <div class="feedback" id="feedback" role="status" aria-live="polite">
+          <strong><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Ответ принят</strong>
+          <span>Основа хорошая. Добавьте объём данных, личную зону ответственности и измеримый итог проекта.</span>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" id="skipBtn" type="button">Следующий вопрос</button>
+          <button class="btn btn-primary" id="answerBtn" type="button">Проверить ответ</button>
+        </div>
+      </div>
+      <aside class="panel" aria-label="Таймер и подсказки">
+        <span class="label">Время на ответ</span>
+        <p class="timer" id="timer">02:00</p>
+        <button class="btn btn-ghost btn-sm" id="timerBtn" type="button">Запустить таймер</button>
+        <ul class="tips">
+          <li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Начните с короткого контекста задачи.</li>
+          <li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Отделите свой вклад от работы команды.</li>
+          <li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Назовите измеримый результат.</li>
+          <li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Не приписывайте себе незнакомые инструменты.</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+
+</section>
+<section id="Трекер">
+<section class="page" data-page="Трекер" aria-label="Трекер откликов">
+  <div class="page-head"><div class="shell">
+    <p class="crumb">Отклик / Трекер</p>
+    <h1>Отклики и статусы</h1>
+    <p>Вакансии, даты, результаты анализа и следующие действия в одной доске.</p>
+  </div></div>
+  <div class="shell" style="padding:32px 24px 72px">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Мои вакансии</h2><p>Учебная локальная доска: добавленные карточки хранятся до обновления страницы.</p></div>
+        <button class="btn btn-primary btn-sm" id="addJobBtn" type="button">Добавить вакансию</button>
+      </div>
+      <div class="board">
+        <div class="col"><div class="col-head"><span>Планирую</span><span class="col-count" data-count="planned">2</span></div>
+          <div data-list="planned">
+            <article class="job"><b>Data Engineer Intern</b><span>Технологическая компания</span><div class="job-meta"><span>Соответствие 81%</span><span>01.12</span></div></article>
+            <article class="job"><b>Junior Python Developer</b><span>Продуктовая команда</span><div class="job-meta"><span>Соответствие 73%</span><span>30.11</span></div></article>
+          </div>
+          <button class="col-add" type="button" data-status="planned">+ Добавить</button>
+        </div>
+        <div class="col"><div class="col-head"><span>Отклик отправлен</span><span class="col-count" data-count="sent">1</span></div>
+          <div data-list="sent">
+            <article class="job"><b>Junior Data Analyst</b><span>Финтех</span><div class="job-meta"><span>Ожидание ответа</span><span>28.11</span></div></article>
+          </div>
+          <button class="col-add" type="button" data-status="sent">+ Добавить</button>
+        </div>
+        <div class="col"><div class="col-head"><span>Интервью</span><span class="col-count" data-count="interview">1</span></div>
+          <div data-list="interview">
+            <article class="job"><b>Python Intern</b><span>Образовательная платформа</span><div class="job-meta"><span>5 декабря, 12:00</span><span>86%</span></div></article>
+          </div>
+          <button class="col-add" type="button" data-status="interview">+ Добавить</button>
+        </div>
+        <div class="col"><div class="col-head"><span>Результат</span><span class="col-count" data-count="result">0</span></div>
+          <div data-list="result"></div>
+          <button class="col-add" type="button" data-status="result">+ Добавить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</section>
+<section id="Кабинет">
+<section class="page" data-page="Кабинет" aria-label="Личный кабинет">
+  <div class="page-head"><div class="shell">
+    <p class="crumb">Отклик / Личный кабинет</p>
+    <h1>Кабинет пользователя</h1>
+    <p>Последние анализы, тренировки и активность по вакансиям в одном месте.</p>
+  </div></div>
+  <div class="shell" style="padding:32px 24px 72px">
+    <div class="stats">
+      <div class="stat"><span class="label">Проведено анализов</span><b>6</b></div>
+      <div class="stat"><span class="label">Активные вакансии</span><b>4</b></div>
+      <div class="stat"><span class="label">Среднее соответствие</span><b>76%</b></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Последняя активность</h2><p>Действия по анализу и подготовке к собеседованиям.</p></div>
+        <a class="btn btn-ghost btn-sm" href="#page:Анализ">Новый анализ</a>
+      </div>
+      <div class="feed"><span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8"/></svg></span><div><b>Анализ Junior Data Engineer завершён</b><br><span class="td-note">Соответствие вакансии: 78%</span></div><time>Сегодня, 12:40</time></div>
+      <div class="feed"><span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span><div><b>Назначено тренировочное интервью</b><br><span class="td-note">Python Intern · четыре вопроса</span></div><time>Вчера, 18:10</time></div>
+      <div class="feed"><span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><div><b>Вакансия переведена в статус «Интервью»</b><br><span class="td-note">Образовательная платформа</span></div><time>30 ноября</time></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><h2>Следующие действия</h2><p>Приоритеты на основе активных вакансий.</p></div></div>
+      <div class="rec"><span class="rec-no">01</span><div><h4>Подготовить пример командной работы</h4><p>До интервью 5 декабря сформулируйте ответ по структуре «ситуация, задача, действия, результат».</p></div></div>
+      <div class="rec"><span class="rec-no">02</span><div><h4>Уточнить описание Docker в резюме</h4><p>Добавьте фактический сценарий использования контейнеров в проекте.</p></div></div>
+      <div class="rec"><span class="rec-no">03</span><div><h4>Отправить два подготовленных отклика</h4><p>Карточки находятся в колонке «Планирую» в трекере.</p></div></div>
+    </div>
+  </div>
+</section>
+
+</section>
+<section id="Проект">
+<section class="page" data-page="Проект" aria-label="О проекте">
+  <div class="page-head"><div class="shell">
+    <p class="crumb">Отклик / Документация проекта</p>
+    <h1>Паспорт проекта и план</h1>
+    <p>Разделы соответствуют требованиям задания: паспорт, исследование аудитории, анализ конкурентов, MVP, бизнес-модель, план на 20 дней и проверка перед защитой.</p>
+  </div></div>
+  <div class="shell docs">
+    <aside class="aside doc-aside" aria-label="Разделы документации">
+      <div class="aside-box">
+        <p class="aside-title">Разделы</p>
+        <a class="aside-link" href="#doc-passport">Паспорт проекта</a>
+        <a class="aside-link" href="#doc-research">Исследование аудитории</a>
+        <a class="aside-link" href="#doc-competitors">Конкуренты</a>
+        <a class="aside-link" href="#doc-mvp">MVP и стек</a>
+        <a class="aside-link" href="#doc-business">Бизнес-модель</a>
+        <a class="aside-link" href="#doc-plan">План 20 дней</a>
+        <a class="aside-link" href="#doc-check">Перед защитой</a>
+      </div>
+    </aside>
+    <div>
+      <article class="panel doc-block" id="doc-passport">
+        <h2>1. Паспорт проекта</h2>
+        <p>Название: «Отклик». Направление: HRTech — цифровые технологии для карьеры, поиска работы и трудоустройства. Срок разработки MVP: 20 дней.</p>
+        <p>Сервис помогает соискателю оценить соответствие резюме требованиям конкретной вакансии, улучшить представление опыта и подготовиться к собеседованию. Пользователь добавляет резюме и вакансию, сервис строит матрицу покрытия требований, предлагает приоритеты улучшения, правки резюме и сопроводительное письмо.</p>
+        <h3>Проблема</h3>
+        <p>Требования работодателя сформулированы разрозненно, и кандидат не всегда понимает, какие из них подтверждены опытом, какие раскрыты недостаточно, а какие отсутствуют. Подготовка к интервью оказывается общей, а задачи приходится решать в разных инструментах.</p>
+        <h3>Ценность</h3>
+        <p>Переход от абстрактной оценки резюме к разбору соответствия конкретной вакансии: сервис показывает не только оценку, но и основания вывода. Подготовка к интервью продолжает тот же сценарий.</p>
+        <h3>Команда</h3>
+        <div class="two">
+          <div class="mini"><h4>Backend-разработчик</h4><p>API, бизнес-логика, база данных, интеграция языковой модели, обработка документов.</p></div>
+          <div class="mini"><h4>Frontend-разработчик</h4><p>Интерфейс, формы ввода, страницы результатов, личный кабинет.</p></div>
+          <div class="mini"><h4>Аналитик / Product Manager</h4><p>Исследование аудитории, требования, сценарии, тестирование, документация и презентация.</p></div>
+          <div class="mini"><h4>Заполнить фактически</h4><p>В итоговом паспорте указать реальные имена и распределение задач; в малой команде роли можно совмещать.</p></div>
+        </div>
+      </article>
+
+      <article class="panel doc-block" id="doc-research">
+        <h2>2. Исследование целевой аудитории</h2>
+        <p>Цель: проверить, сталкиваются ли пользователи с трудностями адаптации резюме и подготовки к собеседованию, определить востребованные функции и готовность пользоваться сервисом.</p>
+        <h3>Гипотезы</h3>
+        <ol class="list">
+          <li>Соискатели не всегда понимают, насколько резюме соответствует конкретной вакансии.</li>
+          <li>Сложно определить, какие требования подтверждены опытом, а какие раскрыты недостаточно.</li>
+          <li>Подготовка к собеседованию без привязки к вакансии воспринимается как недостаточно адресная.</li>
+          <li>Удобно получать анализ, рекомендации и подготовку к интервью в одном сервисе.</li>
+          <li>Автоматический черновик сопроводительного письма экономит время.</li>
+        </ol>
+        <h3>Методы</h3>
+        <ul class="list">
+          <li>Онлайн-опрос студентов, выпускников, начинающих и опытных специалистов.</li>
+          <li>Интервью с теми, кто недавно искал работу или проходил собеседования.</li>
+          <li>Анализ отзывов о российских сервисах поиска работы.</li>
+          <li>Тестирование прототипа и сбор обратной связи после основного сценария.</li>
+        </ul>
+        <div class="callout"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Не подставлять вымышленные проценты и цитаты: в документ и презентацию вносятся только фактические результаты опроса и интервью.</span></div>
+      </article>
+
+      <article class="panel doc-block" id="doc-competitors">
+        <h2>3. Анализ конкурентов российского рынка</h2>
+        <p>Сравниваются не только полные аналоги, но и продукты, закрывающие части пути соискателя. Для первичного сравнения выбраны HeadHunter, SuperJob, Работа.ру и MyResume — преимущественно косвенные конкуренты.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Критерий</th><th scope="col">HeadHunter</th><th scope="col">SuperJob</th><th scope="col">Работа.ру</th><th scope="col">MyResume</th><th scope="col">Отклик (план)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Создание резюме</strong></td><td>Да</td><td>Да</td><td>Да</td><td>Да</td><td>Ввод текста</td></tr>
+              <tr><td><strong>Поиск вакансий и отклики</strong></td><td>Да</td><td>Да</td><td>Да</td><td>Не основная функция</td><td>Трекер; поиск не обязателен для MVP</td></tr>
+              <tr><td><strong>Сопоставление с вакансией</strong></td><td>Не основной сценарий</td><td>Не основной сценарий</td><td>Не основной сценарий</td><td>Не основной сценарий</td><td>Ключевая функция</td></tr>
+              <tr><td><strong>Матрица покрытия</strong></td><td>Проверить функции</td><td>Проверить функции</td><td>Проверить функции</td><td>Не основная функция</td><td>Ключевая функция</td></tr>
+              <tr><td><strong>Тренировка интервью</strong></td><td>Не основной сценарий</td><td>Не основной сценарий</td><td>Не основной сценарий</td><td>Не основной сценарий</td><td>Планируемый модуль</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="td-note" style="font-size:14px;margin-top:16px">Таблица отражает основное позиционирование продуктов, а не полный аудит функций. Перед защитой открыть каждый сервис и зафиксировать доступность функции, тариф и дату проверки. Источники: <a href="https://hh.ru/" target="_blank" rel="noopener">hh.ru</a>, <a href="https://www.superjob.ru/" target="_blank" rel="noopener">superjob.ru</a>, <a href="https://www.rabota.ru/" target="_blank" rel="noopener">rabota.ru</a>, <a href="https://myresume.ru/" target="_blank" rel="noopener">myresume.ru</a>.</p>
+      </article>
+
+      <article class="panel doc-block" id="doc-mvp">
+        <h2>4. Работающий MVP</h2>
+        <h3>Обязательный функционал</h3>
+        <ol class="list">
+          <li>Поля для текста резюме и вакансии.</li>
+          <li>Запуск анализа и обработка запроса на сервере.</li>
+          <li>Выделение требований вакансии.</li>
+          <li>Сопоставление требований с информацией из резюме.</li>
+          <li>Статусы «закрыто», «частично закрыто», «не подтверждено».</li>
+          <li>Объяснение статуса и рекомендация по каждому требованию.</li>
+          <li>Отображение результата в интерфейсе.</li>
+        </ol>
+        <h3>Технологический стек</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Компонент</th><th scope="col">Технологии</th><th scope="col">Назначение</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Frontend</strong></td><td>HTML, CSS, JavaScript или React</td><td>Формы ввода и страницы результатов.</td></tr>
+              <tr><td><strong>Backend</strong></td><td>Python, FastAPI</td><td>API и логика обработки запросов.</td></tr>
+              <tr><td><strong>ИИ</strong></td><td>API языковой модели</td><td>Извлечение требований, сопоставление, рекомендации.</td></tr>
+              <tr><td><strong>База данных</strong></td><td>SQLite, далее PostgreSQL</td><td>Пользователи, вакансии, анализы, статусы.</td></tr>
+              <tr><td><strong>Документы</strong></td><td>python-docx, PyMuPDF</td><td>Извлечение текста из DOCX и PDF.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Критерии готовности</h3>
+        <ul class="list">
+          <li>Основной сценарий доступен через интерфейс без ручного вмешательства разработчика.</li>
+          <li>Для каждого требования есть статус и пояснение.</li>
+          <li>Рекомендации не добавляют выдуманные навыки и достижения.</li>
+          <li>Есть обработка пустого ввода и ошибок API.</li>
+        </ul>
+      </article>
+
+      <article class="panel doc-block" id="doc-business">
+        <h2>5. Бизнес-модель</h2>
+        <p>Основные пользователи — соискатели. На первом этапе платит сам пользователь, в перспективе возможны университеты и карьерные центры.</p>
+        <div class="two">
+          <div class="mini"><h4>Freemium</h4><p>Бесплатный базовый анализ с ограничением числа проверок.</p></div>
+          <div class="mini"><h4>Pro</h4><p>Больше проверок, расширенные рекомендации и сопроводительные письма.</p></div>
+          <div class="mini"><h4>Premium</h4><p>Pro плюс тренажёр собеседований и подробные отчёты.</p></div>
+          <div class="mini"><h4>B2B</h4><p>Пакетный доступ для университетов, карьерных центров и образовательных программ.</p></div>
+        </div>
+        <h3>Каналы и затраты</h3>
+        <ul class="list">
+          <li>Привлечение: студенческие сообщества, Telegram-каналы о карьере, партнёрства с курсами, SEO-материалы, рекомендации пользователей.</li>
+          <li>Затраты: API языковой модели, хостинг, домен, хранение данных, разработка и поддержка, продвижение.</li>
+          <li>Контроль переменных расходов: число запросов, длина текстов, повторные генерации, стоимость обработки одного пользователя.</li>
+        </ul>
+        <p class="td-note" style="font-size:14px">Цены и лимиты определяются после опроса аудитории и оценки себестоимости запроса; в учебной работе обозначаются как гипотезы.</p>
+      </article>
+
+      <article class="panel doc-block" id="doc-plan">
+        <h2>6. План разработки на 20 дней</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Период</th><th scope="col">Работы</th><th scope="col">Результат</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Дни 1–2</strong></td><td>Уточнение проблемы, аудитории, паспорта и ролей.</td><td>Согласованный паспорт и границы MVP.</td></tr>
+              <tr><td><strong>Дни 3–4</strong></td><td>Опросы, интервью, анализ конкурентов.</td><td>Результаты исследования и требования.</td></tr>
+              <tr><td><strong>Дни 5–7</strong></td><td>Проектирование интерфейса, API, данных и промптов.</td><td>Прототип и техническая схема.</td></tr>
+              <tr><td><strong>Дни 8–10</strong></td><td>Ввод данных, серверное API, вызов модели.</td><td>Рабочая обработка входных данных.</td></tr>
+              <tr><td><strong>Дни 11–13</strong></td><td>Извлечение требований, сопоставление, матрица.</td><td>Завершённый основной сценарий.</td></tr>
+              <tr><td><strong>Дни 14–15</strong></td><td>Интерфейс, обработка ошибок, дополнительная функция.</td><td>Демонстрационно готовая версия.</td></tr>
+              <tr><td><strong>Дни 16–17</strong></td><td>Тестирование, сбор отзывов, исправления.</td><td>Результаты тестирования и улучшения.</td></tr>
+              <tr><td><strong>Дни 18–19</strong></td><td>Презентация, бизнес-модель, репетиция.</td><td>Презентация из 10 слайдов.</td></tr>
+              <tr><td><strong>День 20</strong></td><td>Финальная проверка и защита.</td><td>Демонстрация работающего MVP.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Дальнейшее развитие</h3>
+        <ul class="list">
+          <li>Этап 1: разделение обязательных и желательных требований, показ подтверждающих фрагментов резюме.</li>
+          <li>Этап 2: тренажёр с профессиональными, поведенческими и ситуационными вопросами, отчёт о подготовке.</li>
+          <li>Этап 3: личный кабинет, история анализов, расширенные статусы откликов.</li>
+          <li>Этап 4: анализ портфолио, рекомендации учебных материалов, поддержка нескольких языков.</li>
+        </ul>
+      </article>
+
+      <article class="panel doc-block" id="doc-check">
+        <h2>7. Что подтвердить перед защитой</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Что проверить</th><th scope="col">Как подтвердить</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Актуальность проблемы</strong></td><td>Опрос и интервью: количество участников и реальные ответы.</td></tr>
+              <tr><td><strong>Анализ конкурентов</strong></td><td>Открыть официальные сайты, зафиксировать функции и дату проверки.</td></tr>
+              <tr><td><strong>Работа MVP</strong></td><td>Показать полный сценарий в работающем приложении.</td></tr>
+              <tr><td><strong>Качество ИИ</strong></td><td>Проверить случаи отсутствующих данных и риск выдуманных навыков.</td></tr>
+              <tr><td><strong>Бизнес-модель</strong></td><td>Оценить стоимость API, инфраструктуры и гипотезу цены подписки.</td></tr>
+              <tr><td><strong>Вклад команды</strong></td><td>Указать реальные роли, задачи и вклад участников.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Риски</h3>
+        <ul class="list">
+          <li>Ошибочная оценка навыка: показывать обоснование и использовать статус «не подтверждено».</li>
+          <li>Выдуманный опыт в генерации: ограничивать модель фактами из резюме, помечать текст как черновик.</li>
+          <li>Стоимость запросов: ограничить объём документов и число повторных вызовов.</li>
+          <li>Персональные данные: минимизировать хранение, информировать пользователя, предусмотреть удаление.</li>
+          <li>Нехватка времени: довести до конца один полный сценарий анализа.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<dialog id="jobDialog" aria-labelledby="jobDialogTitle">
+  <form method="dialog" class="dialog-in" id="jobForm">
+    <h2 id="jobDialogTitle">Новая вакансия</h2>
+    <p class="hint">Добавьте основные сведения для отслеживания отклика.</p>
+    <div class="dialog-grid">
+      <div class="field"><label for="jobTitle">Должность</label><input type="text" id="jobTitle" required></div>
+      <div class="field"><label for="jobCompany">Компания</label><input type="text" id="jobCompany" required></div>
+      <div class="field"><label for="jobStatus">Статус</label>
+        <select id="jobStatus">
+          <option value="planned">Планирую</option>
+          <option value="sent">Отклик отправлен</option>
+          <option value="interview">Интервью</option>
+          <option value="result">Результат</option>
+        </select>
+      </div>
+      <p class="field-error" id="jobError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Заполните должность и компанию.</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" id="cancelJob">Отмена</button>
+        <button class="btn btn-primary" type="button" id="saveJob">Сохранить</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<footer>
+  <div class="shell">
+    <div class="foot">
+      <div>
+        <a class="logo" href="#page:Главная"><span class="logo-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h11"/><path d="m11 7 5 5-5 5"/><path d="M19 5v14"/></svg></span>Отклик</a>
+        <p>Интеллектуальный помощник для анализа резюме, подготовки к собеседованию и управления поиском работы. Учебный проект стартап-интенсива.</p>
+      </div>
+      <div><b>Продукт</b><a href="#page:Анализ">Анализ резюме</a><a href="#page:Письмо">Письмо</a><a href="#page:Интервью">Тренажёр</a><a href="#page:Трекер">Трекер</a></div>
+      <div><b>Проект</b><a href="#page:Проект">Паспорт</a><a href="#doc-competitors">Конкуренты</a><a href="#doc-plan">План 20 дней</a></div>
+      <div><b>Данные</b><a href="#page:Проект">Обработка данных</a><a href="https://github.com/MilaCloud/Otclick-start" target="_blank" rel="noopener">Репозиторий</a></div>
+    </div>
+    <div class="foot-bottom"><span>© 2026 Отклик · Учебный MVP</span><span>HRTech · Школа 21</span></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
+  var nav = document.getElementById("nav");
+  var menuBtn = document.getElementById("menuBtn");
+
+  function render(){
+    var m = location.hash.match(/^#page:(.+)$/);
+    var name = m ? decodeURIComponent(m[1]) : null;
+    if(name === null){
+      if(location.hash && document.querySelector(location.hash)) return;
+      name = "Главная";
+    }
+    var exists = pages.some(function(p){ return p.dataset.page === name; });
+    if(!exists) name = "Главная";
+    pages.forEach(function(p){ p.classList.toggle("is-active", p.dataset.page === name); });
+    document.querySelectorAll("[data-nav]").forEach(function(a){
+      if(a.dataset.nav === name) a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
+    });
+    nav.classList.remove("is-open");
+    menuBtn.setAttribute("aria-expanded","false");
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange", render);
+  render();
+
+  menuBtn.addEventListener("click", function(){
+    var open = nav.classList.toggle("is-open");
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  function count(input, out){
+    var el = document.getElementById(out);
+    input.addEventListener("input", function(){ el.textContent = input.value.length + " символов"; });
+  }
+  var resume = document.getElementById("resumeText");
+  var vacancy = document.getElementById("vacancyText");
+  count(resume,"resumeCount"); count(vacancy,"vacancyCount");
+
+  function setError(field, errId, show){
+    document.getElementById(errId).classList.toggle("is-shown", show);
+    field.classList.toggle("is-invalid", show);
+    field.setAttribute("aria-invalid", show ? "true" : "false");
+  }
+
+  document.getElementById("exampleBtn").addEventListener("click", function(){
+    resume.value = "Junior Data Engineer. Разработал на Python учебный ETL-пайплайн для обработки CSV-файлов объёмом до 2 ГБ. Писал аналитические запросы в PostgreSQL. Использовал Docker для локального запуска базы данных. Участвовал в командном учебном проекте из четырёх человек, работал с Git.";
+    vacancy.value = "Junior Data Engineer. Требования: Python, уверенный SQL и PostgreSQL, Docker, базовое знание Apache Airflow, опыт командной разработки и работы с Git. Задачи: создание и поддержка ETL-процессов, контроль качества данных, участие в код-ревью.";
+    resume.dispatchEvent(new Event("input"));
+    vacancy.dispatchEvent(new Event("input"));
+    setError(resume,"resumeError",false); setError(vacancy,"vacancyError",false);
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    resume.value = ""; vacancy.value = "";
+    resume.dispatchEvent(new Event("input")); vacancy.dispatchEvent(new Event("input"));
+    setError(resume,"resumeError",false); setError(vacancy,"vacancyError",false);
+    document.getElementById("analysisResult").hidden = true;
+    document.getElementById("analysisRecs").hidden = true;
+    resume.focus();
+  });
+
+  document.getElementById("analyzeBtn").addEventListener("click", function(){
+    var badResume = resume.value.trim().length < 80;
+    var badVacancy = vacancy.value.trim().length < 80;
+    setError(resume,"resumeError",badResume);
+    setError(vacancy,"vacancyError",badVacancy);
+    if(badResume){ resume.focus(); return; }
+    if(badVacancy){ vacancy.focus(); return; }
+    var status = document.getElementById("analysisStatus");
+    var statusText = document.getElementById("analysisStatusText");
+    statusText.textContent = "Структурируем требования и ищем подтверждения…";
+    status.classList.add("is-shown");
+    this.disabled = true;
+    var btn = this;
+    setTimeout(function(){
+      status.classList.remove("is-shown");
+      btn.disabled = false;
+      var res = document.getElementById("analysisResult");
+      var recs = document.getElementById("analysisRecs");
+      res.hidden = false; recs.hidden = false;
+      res.scrollIntoView({block:"start"});
+    }, 1200);
+  });
+
+  // cover letter
+  var letterOut = document.getElementById("letterOut");
+  document.getElementById("letterBtn").addEventListener("click", function(){
+    var role = document.getElementById("letterRole").value.trim() || "указанную должность";
+    var company = document.getElementById("letterCompany").value.trim() || "вашу компанию";
+    var tone = document.getElementById("letterTone").value;
+    var focusMap = {
+      project: "Разработал учебный ETL-пайплайн на Python: собирал данные из CSV-файлов, проверял их качество и загружал в PostgreSQL.",
+      sql: "Регулярно писал аналитические запросы в PostgreSQL: агрегации, оконные функции и проверки качества данных.",
+      team: "Работал в команде из четырёх человек: отвечал за загрузку данных, участвовал в код-ревью и вёл задачи в общем репозитории."
+    };
+    var opening = tone === "motivated"
+      ? "Здравствуйте! Пишу по поводу вакансии «" + role + "» в компании «" + company + "»: эта роль совпадает с направлением, в котором я развиваюсь."
+      : "Здравствуйте! Направляю отклик на вакансию «" + role + "» в компании «" + company + "».";
+    letterOut.textContent =
+      opening + "\n\n" +
+      focusMap[document.getElementById("letterFocus").value] + "\n\n" +
+      "С Apache Airflow пока не работал на практике, сейчас изучаю инструмент самостоятельно и готов подтвердить базовые знания на тестовом задании.\n\n" +
+      "Буду рад обсудить задачи команды и ответить на вопросы в удобное для вас время.\n\nС уважением,\nАлексей";
+    document.getElementById("letterMeta").textContent = "Черновик сформирован · " + letterOut.textContent.length + " символов";
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    var btn = this;
+    var done = function(){ btn.textContent = "Скопировано"; setTimeout(function(){ btn.textContent = "Скопировать текст"; }, 1800); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(letterOut.textContent).then(done, function(){});
+    } else {
+      var r = document.createRange(); r.selectNodeContents(letterOut);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); done();
+    }
+  });
+
+  // interview
+  var questions = [
+    "Расскажите о проекте, где вы использовали Python для обработки данных. Какую задачу вы решали?",
+    "ETL-процесс начал загружать дубли записей. Как вы будете искать причину и исправлять ошибку?",
+    "Опишите командный проект: за какую часть отвечали лично вы и как команда согласовывала изменения?",
+    "Почему вас заинтересовала эта вакансия и какие задачи вы хотите освоить в первые три месяца?"
+  ];
+  var qi = 0;
+  var qText = document.getElementById("qText");
+  var qNo = document.getElementById("qNo");
+  var answer = document.getElementById("answerText");
+  var feedback = document.getElementById("feedback");
+  count(answer,"answerCount");
+
+  function showQuestion(i){
+    qi = i;
+    qText.textContent = questions[qi];
+    qNo.textContent = "Вопрос " + (qi+1) + " из " + questions.length;
+    answer.value = "";
+    answer.dispatchEvent(new Event("input"));
+    feedback.classList.remove("is-shown");
+    setError(answer,"answerError",false);
+    document.querySelectorAll("[data-q]").forEach(function(b){
+      if(Number(b.dataset.q) === qi) b.setAttribute("aria-current","true");
+      else b.removeAttribute("aria-current");
+    });
+  }
+  document.querySelectorAll("[data-q]").forEach(function(b){
+    b.addEventListener("click", function(){ showQuestion(Number(b.dataset.q)); answer.focus(); });
+  });
+  document.getElementById("skipBtn").addEventListener("click", function(){ showQuestion((qi+1) % questions.length); });
+  document.getElementById("answerBtn").addEventListener("click", function(){
+    var bad = answer.value.trim().length < 60;
+    setError(answer,"answerError",bad);
+    if(bad){ answer.focus(); return; }
+    feedback.classList.add("is-shown");
+  });
+
+  var timerId = null, left = 120;
+  var timerEl = document.getElementById("timer");
+  document.getElementById("timerBtn").addEventListener("click", function(){
+    var btn = this;
+    clearInterval(timerId);
+    left = 120;
+    timerEl.textContent = "02:00";
+    btn.textContent = "Перезапустить таймер";
+    timerId = setInterval(function(){
+      left--;
+      var m = String(Math.floor(left/60)).padStart(2,"0");
+      var s = String(left%60).padStart(2,"0");
+      timerEl.textContent = m + ":" + s;
+      if(left <= 0){ clearInterval(timerId); btn.textContent = "Запустить таймер"; }
+    }, 1000);
+  });
+
+  // tracker dialog
+  var dialog = document.getElementById("jobDialog");
+  var lastFocus = null;
+  function openDialog(status){
+    lastFocus = document.activeElement;
+    document.getElementById("jobStatus").value = status || "planned";
+    document.getElementById("jobError").classList.remove("is-shown");
+    if(typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open","");
+    document.getElementById("jobTitle").focus();
+  }
+  function closeDialog(){
+    if(typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+    if(lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+  }
+  function updateCounts(){
+    document.querySelectorAll("[data-count]").forEach(function(el){
+      var list = document.querySelector('[data-list="' + el.dataset.count + '"]');
+      el.textContent = list ? list.children.length : 0;
+    });
+  }
+
+  document.getElementById("addJobBtn").addEventListener("click", function(){ openDialog("planned"); });
+  document.querySelectorAll(".col-add").forEach(function(b){
+    b.addEventListener("click", function(){ openDialog(b.dataset.status); });
+  });
+  document.getElementById("cancelJob").addEventListener("click", closeDialog);
+  dialog.addEventListener("click", function(e){ if(e.target === dialog) closeDialog(); });
+  dialog.addEventListener("cancel", function(){
+    if(lastFocus && typeof lastFocus.focus === "function") setTimeout(function(){ lastFocus.focus(); }, 0);
+  });
+
+  function saveJob(){
+    var titleEl = document.getElementById("jobTitle");
+    var companyEl = document.getElementById("jobCompany");
+    var title = titleEl.value.trim();
+    var company = companyEl.value.trim();
+    var err = document.getElementById("jobError");
+    if(!title || !company){
+      err.classList.add("is-shown");
+      (title ? companyEl : titleEl).focus();
+      return;
+    }
+    err.classList.remove("is-shown");
+    var list = document.querySelector('[data-list="' + document.getElementById("jobStatus").value + '"]');
+    var now = new Date();
+    var date = String(now.getDate()).padStart(2,"0") + "." + String(now.getMonth()+1).padStart(2,"0");
+
+    var card = document.createElement("article");
+    card.className = "job";
+    var b = document.createElement("b"); b.textContent = title;
+    var c = document.createElement("span"); c.textContent = company;
+    var meta = document.createElement("div"); meta.className = "job-meta";
+    var m1 = document.createElement("span"); m1.textContent = "Новая вакансия";
+    var m2 = document.createElement("span"); m2.textContent = date;
+    meta.appendChild(m1); meta.appendChild(m2);
+    card.appendChild(b); card.appendChild(c); card.appendChild(meta);
+    list.appendChild(card);
+
+    titleEl.value = ""; companyEl.value = "";
+    updateCounts();
+    closeDialog();
+  }
+  document.getElementById("saveJob").addEventListener("click", saveJob);
+  document.getElementById("jobForm").addEventListener("submit", function(e){ e.preventDefault(); saveJob(); });
+
+  updateCounts();
+})();
+</script>
+</body>
+</html></section>
