@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Трекер откликов — Отклик</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="header">
+<div class="shell navbar">
+<a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h11"/><path d="m11 7 5 5-5 5"/><path d="M19 5v14"/></svg></span>Отклик</a>
+<nav class="nav" id="nav" aria-label="Основная навигация">
+<a href="index.html">Главная</a>
+<a href="analysis.html">Анализ резюме</a>
+<a href="letter.html">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html" aria-current="page">Трекер</a>
+<a href="dashboard.html">Кабинет</a>
+<a href="project.html">О проекте</a>
+</nav>
+<div class="nav-cta"><a class="btn btn-primary btn-sm" href="dashboard.html">Кабинет</a></div>
+<button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+</header>
+<main id="main">
+<div class="page-head"><div class="shell">
+<p class="crumb">Отклик / Трекер</p>
+<h1>Отклики и статусы</h1>
+<p>Вакансии, даты, результаты анализа и следующие действия в одной доске.</p>
+</div></div>
+<div class="shell work work--single">
+<div class="panel">      <div class="panel-head">
+<div><h2>Мои вакансии</h2><p>Учебная локальная доска: добавленные карточки хранятся до обновления страницы.</p></div>
+<button class="btn btn-primary btn-sm" id="addJobBtn" type="button">Добавить вакансию</button>
+</div>
+<div class="board">
+<div class="col">
+<div class="col-head"><span>Планирую</span><span class="col-count" data-count="planned">2</span></div>
+<div data-list="planned">
+<article class="job"><b>Data Engineer Intern</b><span>Технологическая компания</span><div class="job-meta"><span>Соответствие 81%</span><span>01.12</span></div></article>
+<article class="job"><b>Junior Python Developer</b><span>Продуктовая команда</span><div class="job-meta"><span>Соответствие 73%</span><span>30.11</span></div></article>
+</div>
+<button class="col-add" type="button" data-status="planned">+ Добавить</button>
+</div>
+<div class="col">
+<div class="col-head"><span>Отклик отправлен</span><span class="col-count" data-count="sent">1</span></div>
+<div data-list="sent">
+<article class="job"><b>Junior Data Analyst</b><span>Финтех</span><div class="job-meta"><span>Ожидание ответа</span><span>28.11</span></div></article>
+</div>
+<button class="col-add" type="button" data-status="sent">+ Добавить</button>
+</div>
+<div class="col">
+<div class="col-head"><span>Интервью</span><span class="col-count" data-count="interview">1</span></div>
+<div data-list="interview">
+<article class="job"><b>Python Intern</b><span>Образовательная платформа</span><div class="job-meta"><span>5 декабря, 12:00</span><span>86%</span></div></article>
+</div>
+<button class="col-add" type="button" data-status="interview">+ Добавить</button>
+</div>
+<div class="col">
+<div class="col-head"><span>Результат</span><span class="col-count" data-count="result">0</span></div>
+<div data-list="result"></div>
+<button class="col-add" type="button" data-status="result">+ Добавить</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<dialog id="jobDialog" aria-labelledby="jobDialogTitle">
+<form method="dialog" class="dialog-in" id="jobForm">
+<h2 id="jobDialogTitle">Новая вакансия</h2>
+<p class="hint">Добавьте основные сведения для отслеживания отклика.</p>
+<div class="dialog-grid">
+<div class="field"><label for="jobTitle">Должность</label><input type="text" id="jobTitle" required></div>
+<div class="field"><label for="jobCompany">Компания</label><input type="text" id="jobCompany" required></div>
+<div class="field"><label for="jobStatus">Статус</label>
+<select id="jobStatus">
+<option value="planned">Планирую</option>
+<option value="sent">Отклик отправлен</option>
+<option value="interview">Интервью</option>
+<option value="result">Результат</option>
+</select>
+</div>
+<p class="field-error" id="jobError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Заполните должность и компанию.</p>
+<div class="form-actions">
+<button class="btn btn-ghost" type="button" id="cancelJob">Отмена</button>
+<button class="btn btn-primary" type="button" id="saveJob">Сохранить</button>
+</div>
+</div>
+</form>
+</dialog>
+<footer>
+<div class="shell">
+<div class="foot-bottom"><span>© 2026 Отклик · Учебный MVP</span><span><a href="index.html">Главная</a> · <a href="project.html">О проекте</a></span></div>
+</div>
+</footer>
+<script src="js/common.js"></script>
+<script src="js/tracker.js"></script>
+</body>
+</html>

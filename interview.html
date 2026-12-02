@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тренажёр собеседования — Отклик</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="header">
+<div class="shell navbar">
+<a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h11"/><path d="m11 7 5 5-5 5"/><path d="M19 5v14"/></svg></span>Отклик</a>
+<nav class="nav" id="nav" aria-label="Основная навигация">
+<a href="index.html">Главная</a>
+<a href="analysis.html">Анализ резюме</a>
+<a href="letter.html">Письмо</a>
+<a href="interview.html" aria-current="page">Тренажёр</a>
+<a href="tracker.html">Трекер</a>
+<a href="dashboard.html">Кабинет</a>
+<a href="project.html">О проекте</a>
+</nav>
+<div class="nav-cta"><a class="btn btn-primary btn-sm" href="dashboard.html">Кабинет</a></div>
+<button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+</header>
+<main id="main">
+<div class="page-head"><div class="shell">
+<p class="crumb">Отклик / Тренажёр собеседования</p>
+<h1>Тренировка собеседования</h1>
+<p>Вопросы построены на требованиях вакансии и пробелах, найденных при анализе резюме.</p>
+</div></div>
+<div class="shell work">
+<aside class="aside" aria-label="План сессии">
+<div class="aside-box">
+<p class="aside-title">План сессии</p>
+<button class="aside-link" type="button" data-q="0" aria-current="true">1. Технический опыт</button>
+<button class="aside-link" type="button" data-q="1">2. Практический кейс</button>
+<button class="aside-link" type="button" data-q="2">3. Командная работа</button>
+<button class="aside-link" type="button" data-q="3">4. Мотивация</button>
+</div>
+<p class="aside-note">Таймер можно не использовать: ограничение по времени включается вручную.</p>
+</aside>
+<div class="interview">
+<div class="panel">
+<p class="q-no" id="qNo">Вопрос 1 из 4</p>
+<h2 class="q-text" id="qText">Расскажите о проекте, где вы использовали Python для обработки данных. Какую задачу вы решали?</h2>
+<div class="field">
+<label for="answerText">Ваш ответ</label>
+<span class="hint" id="answerHint">Структура: ситуация, ваша задача, действия, измеримый результат.</span>
+<textarea id="answerText" aria-describedby="answerHint answerCount"></textarea>
+<p class="counter" id="answerCount">0 символов</p>
+<p class="field-error" id="answerError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Напишите ответ не короче 60 символов.</p>
+</div>
+<div class="feedback" id="feedback" role="status" aria-live="polite">
+<strong><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Ответ принят</strong>
+<span>Основа хорошая. Добавьте объём данных, личную зону ответственности и измеримый итог проекта.</span>
+</div>
+<div class="form-actions">
+<button class="btn btn-ghost" id="skipBtn" type="button">Следующий вопрос</button>
+<button class="btn btn-primary" id="answerBtn" type="button">Проверить ответ</button>
+</div>
+</div>
+<aside class="panel" aria-label="Таймер и подсказки">
+<span class="label">Время на ответ</span>
+<p class="timer" id="timer">02:00</p>
+<button class="btn btn-ghost btn-sm" id="timerBtn" type="button">Запустить таймер</button>
+<ul class="tips">
+<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Начните с короткого контекста задачи.</li>
+<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Отделите свой вклад от работы команды.</li>
+<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Назовите измеримый результат.</li>
+<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Не приписывайте себе незнакомые инструменты.</li>
+</ul>
+</aside>
+</div>
+</div>
+</main>
+<footer>
+<div class="shell">
+<div class="foot-bottom"><span>© 2026 Отклик · Учебный MVP</span><span><a href="index.html">Главная</a> · <a href="project.html">О проекте</a></span></div>
+</div>
+</footer>
+<script src="js/common.js"></script>
+<script src="js/interview.js"></script>
+</body>
+</html>

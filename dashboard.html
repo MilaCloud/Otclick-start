@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Личный кабинет — Отклик</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="header">
+<div class="shell navbar">
+<a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h11"/><path d="m11 7 5 5-5 5"/><path d="M19 5v14"/></svg></span>Отклик</a>
+<nav class="nav" id="nav" aria-label="Основная навигация">
+<a href="index.html">Главная</a>
+<a href="analysis.html">Анализ резюме</a>
+<a href="letter.html">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html">Трекер</a>
+<a href="dashboard.html" aria-current="page">Кабинет</a>
+<a href="project.html">О проекте</a>
+</nav>
+<div class="nav-cta"><a class="btn btn-primary btn-sm" href="analysis.html">Новый анализ</a></div>
+<button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+</header>
+<main id="main">
+<div class="page-head"><div class="shell">
+<p class="crumb">Отклик / Личный кабинет</p>
+<h1>Кабинет пользователя</h1>
+<p>Последние анализы, тренировки и активность по вакансиям в одном месте. Показатели ниже демонстрационные.</p>
+</div></div>
+<div class="shell work work--single">
+<div class="stats">
+<div class="stat"><span class="label">Проведено анализов</span><b>6</b></div>
+<div class="stat"><span class="label">Активные вакансии</span><b>4</b></div>
+<div class="stat"><span class="label">Среднее соответствие</span><b>76%</b></div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div><h2>Последняя активность</h2><p>Действия по анализу и подготовке к собеседованиям.</p></div>
+<a class="btn btn-ghost btn-sm" href="analysis.html">Новый анализ</a>
+</div>
+<div class="feed">
+<span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8"/></svg></span>
+<div><b>Анализ Junior Data Engineer завершён</b><br><span class="td-note">Соответствие вакансии: 78%</span></div>
+<time>Сегодня, 12:40</time>
+</div>
+<div class="feed">
+<span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span>
+<div><b>Назначено тренировочное интервью</b><br><span class="td-note">Python Intern · четыре вопроса</span></div>
+<time>Вчера, 18:10</time>
+</div>
+<div class="feed">
+<span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+<div><b>Вакансия переведена в статус «Интервью»</b><br><span class="td-note">Образовательная платформа</span></div>
+<time>30 ноября</time>
+</div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div><h2>Следующие действия</h2><p>Приоритеты на основе активных вакансий.</p></div>
+<a class="btn btn-ghost btn-sm" href="tracker.html">Открыть трекер</a>
+</div>
+<div class="rec"><span class="rec-no">01</span><div><h4>Подготовить пример командной работы</h4><p>До интервью 5 декабря сформулируйте ответ по структуре «ситуация, задача, действия, результат».</p></div></div>
+<div class="rec"><span class="rec-no">02</span><div><h4>Уточнить описание Docker в резюме</h4><p>Добавьте фактический сценарий использования контейнеров в проекте.</p></div></div>
+<div class="rec"><span class="rec-no">03</span><div><h4>Отправить два подготовленных отклика</h4><p>Карточки находятся в колонке «Планирую» в трекере.</p></div></div>
+<div class="form-actions">
+<a class="btn btn-ghost" href="interview.html">Перейти к тренажёру</a>
+<a class="btn btn-primary" href="analysis.html">Проверить новую вакансию</a>
+</div>
+</div>
+</div>
+</main>
+<footer>
+<div class="shell">
+<div class="foot-bottom"><span>© 2026 Отклик · Учебный MVP</span><span><a href="index.html">Главная</a> · <a href="project.html">О проекте</a></span></div>
+</div>
+</footer>
+<script src="js/common.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сопроводительное письмо — Отклик</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="header">
+<div class="shell navbar">
+<a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h11"/><path d="m11 7 5 5-5 5"/><path d="M19 5v14"/></svg></span>Отклик</a>
+<nav class="nav" id="nav" aria-label="Основная навигация">
+<a href="index.html">Главная</a>
+<a href="analysis.html">Анализ резюме</a>
+<a href="letter.html" aria-current="page">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html">Трекер</a>
+<a href="dashboard.html">Кабинет</a>
+<a href="project.html">О проекте</a>
+</nav>
+<div class="nav-cta"><a class="btn btn-primary btn-sm" href="dashboard.html">Кабинет</a></div>
+<button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+</header>
+<main id="main">
+<div class="page-head"><div class="shell">
+<p class="crumb">Отклик / Сопроводительное письмо</p>
+<h1>Черновик сопроводительного письма</h1>
+<p>Письмо собирается только из подтверждённых фактов анализа. Проверьте и отредактируйте текст перед отправкой.</p>
+</div></div>
+<div class="shell work">
+<aside class="aside" aria-label="Подсказки по письму">
+<div class="aside-box">
+<p class="aside-title">Структура письма</p>
+<span class="aside-link">1. Зачем пишете</span>
+<span class="aside-link">2. Подтверждённый опыт</span>
+<span class="aside-link">3. Ответ на пробелы</span>
+<span class="aside-link">4. Следующий шаг</span>
+</div>
+<p class="aside-note">Объём письма 900–1400 символов. Не повторяйте резюме целиком, выберите два релевантных примера.</p>
+</aside>
+<div>
+<div class="panel">
+<div class="panel-head"><div><h2>Параметры</h2><p>Данные подставляются из последнего анализа, их можно изменить.</p></div></div>
+<div class="fields">
+<div class="field"><label for="letterRole">Должность</label><input type="text" id="letterRole" value="Junior Data Engineer"></div>
+<div class="field"><label for="letterCompany">Компания</label><input type="text" id="letterCompany" value="Технологическая компания"></div>
+<div class="field"><label for="letterTone">Тональность</label>
+<select id="letterTone"><option value="business">Деловая сдержанная</option><option value="motivated">Деловая с акцентом на мотивацию</option></select>
+</div>
+<div class="field"><label for="letterFocus">Главный аргумент</label>
+<select id="letterFocus"><option value="project">Учебный ETL-проект</option><option value="sql">Опыт работы с SQL</option><option value="team">Командная работа</option></select>
+</div>
+</div>
+<div class="form-actions">
+<span class="hint" style="margin:0">Текст формируется локально по шаблону прототипа.</span>
+<button class="btn btn-primary" id="letterBtn" type="button">Сформировать письмо</button>
+</div>
+</div>
+<div class="panel">
+<div class="panel-head">
+<div><h2>Результат</h2><p id="letterMeta">Письмо ещё не сформировано.</p></div>
+<button class="btn btn-ghost btn-sm" id="copyBtn" type="button">Скопировать текст</button>
+</div>
+<div class="letter-out" id="letterOut" role="region" aria-live="polite" aria-label="Текст письма">Нажмите «Сформировать письмо», чтобы получить черновик на основе параметров выше.</div>
+</div>
+</div>
+</div>
+</main>
+<footer>
+<div class="shell">
+<div class="foot-bottom"><span>© 2026 Отклик · Учебный MVP</span><span><a href="index.html">Главная</a> · <a href="project.html">О проекте</a></span></div>
+</div>
+</footer>
+<script src="js/common.js"></script>
+<script src="js/letter.js"></script>
+</body>
+</html>
