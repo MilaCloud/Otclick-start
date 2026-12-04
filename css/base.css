@@ -313,7 +313,7 @@ a{color:var(--forest)}
 .aside-title{background:var(--ink);color:#fff;border-bottom:1px solid #fff}
 .aside-link{color:var(--ink);border-bottom:1px solid #fff}
 .aside-link:hover{background:rgba(255,255,255,.4)}
-.aside-link[aria-current="true"]{background:var(--ink);color:#fff;box-shadow:inset 3px 0 0 #1B4DD8}
+.aside-link[aria-current="true"]{background:var(--ink);color:#fff;box-shadow:none}
 .aside-note{background:var(--lime);border:1px solid var(--ink);color:var(--ink)}
 .panel{background:var(--lime);border:1px solid var(--ink);border-radius:10px}
 .panel-head p,.hint,.counter,.td-note,.rec p,.q-no{color:var(--ink)}
@@ -343,9 +343,9 @@ th{color:var(--ink)}
 .col{background:var(--lime);border:1px solid var(--sky-soft);border-radius:10px}
 .col-head{color:var(--ink)}
 .col-count{background:var(--ink);border:0;color:#fff}
-.job{background:var(--ink);border-color:var(--ink);color:#fff}
-.job b{color:#fff}
-.job span,.job-meta{color:rgba(255,255,255,.85)}
+.job{background:#fff;border-color:var(--ink);color:var(--ink)}
+.job b{color:var(--ink)}
+.job span,.job-meta{color:rgba(12,20,32,.8)}
 .col-add{border:0;color:var(--ink)}
 .col-add:hover{background:rgba(255,255,255,.4);color:var(--ink)}
 dialog{background:#fff;border:2px solid var(--ink)}
