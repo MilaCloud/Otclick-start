@@ -1,0 +1,33 @@
+.tracker-work{padding-top:var(--s5)}
+.tracker-notice{margin:-8px 0 16px;padding:10px 12px;border:1px solid rgba(12,20,32,.35);border-radius:8px;background:rgba(255,255,255,.58);font-size:13px;color:var(--ink)}
+.tracker-notice.is-error{background:#FAEAE8;border-color:#A32B20;color:#7D2119}
+.tracker-notice.is-success{background:#E4EBC4;border-color:var(--forest);color:var(--forest)}
+.board{grid-template-columns:repeat(4,minmax(230px,1fr));align-items:start;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 12px}
+.col{min-height:260px;display:flex;flex-direction:column;transition:background .16s,border-color .16s,box-shadow .16s}
+.col.is-over{background:#DCE8AC;border:2px dashed var(--forest);box-shadow:0 0 0 3px rgba(42,69,25,.12)}
+.col-head{gap:10px}
+.col-head h3{font-size:15px;margin:0;color:var(--ink)}
+.job-list{min-height:72px;flex:1}
+.job{cursor:grab;transition:transform .16s,box-shadow .16s,opacity .16s}
+.job:active{cursor:grabbing}
+.job.is-dragging{opacity:.42;transform:scale(.98)}
+.job-handle{font-size:11px;line-height:1.3;color:rgba(12,20,32,.58);margin-bottom:7px;user-select:none}
+.job-title{display:block;font-size:14px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.job-company{font-size:13px;line-height:1.4;color:rgba(12,20,32,.78);margin:4px 0 10px;overflow-wrap:anywhere}
+.job-meta{align-items:center;gap:8px;font-size:11px;line-height:1.4}
+.job-meta span{display:inline-block;margin:0;color:rgba(12,20,32,.74)}
+.job-meta time{white-space:nowrap}
+.job-move-label{display:block;margin-top:10px}
+.job-move-select{min-height:36px;padding:6px 8px;font-size:12px;background:#F7F9EF;border-color:rgba(12,20,32,.35)}
+.job-move-select:disabled{opacity:.6}
+.job-empty{margin:0;padding:14px 8px;text-align:center;color:rgba(12,20,32,.58);font-size:12px}
+.col-add{margin-top:8px;min-height:40px;font-size:12px;border:1px dashed rgba(12,20,32,.35);border-radius:6px;background:rgba(255,255,255,.25)}
+.col-add:hover{background:rgba(255,255,255,.58)}
+.dialog-in h2{font-size:24px}
+.dialog-grid{display:grid;gap:14px}
+.dialog-grid .field label{display:block;margin-bottom:6px;font-size:14px;font-weight:600}
+.dialog-grid .form-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#jobError{display:none;margin:0;color:#A32B20;font-size:13px}
+#jobError.is-shown{display:block}
+@media(max-width:1024px){.board{grid-template-columns:repeat(4,minmax(240px,1fr))}}
+@media(max-width:560px){.tracker-work{padding-top:var(--s3)}.panel-head .btn{width:100%}.dialog-grid .form-actions .btn{width:100%}}

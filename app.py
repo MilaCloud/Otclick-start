@@ -1,16 +1,86 @@
-﻿# -*- coding: utf-8 -*-
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Локальный сервер Fitly: извлечение требований и сопоставление с резюме."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import unquote, urlparse
 import json
 import os
 import re
+import threading
+import uuid
+from datetime import datetime, timezone
 from interview import InterviewSessionManager
 import api_client
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 INTERVIEW_SESSIONS = InterviewSessionManager()
+TRACKER_DATA_FILE = os.path.join(ROOT, "data", "tracker_jobs.json")
+TRACKER_LOCK = threading.RLock()
+TRACKER_STATUSES = {"planned", "sent", "interview", "result"}
+
+
+def _tracker_read_unlocked():
+    """Читает сохранённые карточки трекера; при первом запуске возвращает пустой список."""
+    if not os.path.exists(TRACKER_DATA_FILE):
+        return []
+    try:
+        with open(TRACKER_DATA_FILE, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        return payload if isinstance(payload, list) else []
+    except (OSError, json.JSONDecodeError):
+        raise RuntimeError("Не удалось прочитать сохранённые вакансии трекера.")
+
+
+def _tracker_write_unlocked(jobs):
+    directory = os.path.dirname(TRACKER_DATA_FILE)
+    os.makedirs(directory, exist_ok=True)
+    temporary = TRACKER_DATA_FILE + ".tmp"
+    with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(jobs, handle, ensure_ascii=False, indent=2)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, TRACKER_DATA_FILE)
+
+
+def tracker_list_jobs():
+    with TRACKER_LOCK:
+        return _tracker_read_unlocked()
+
+
+def tracker_add_job(title, company, status):
+    title = str(title).strip()
+    company = str(company).strip()
+    if not title or not company:
+        raise ValueError("Укажите должность и компанию.")
+    if status not in TRACKER_STATUSES:
+        raise ValueError("Выбрана неизвестная категория вакансии.")
+    now = datetime.now(timezone.utc).isoformat()
+    job = {
+        "id": uuid.uuid4().hex,
+        "title": title[:160],
+        "company": company[:160],
+        "status": status,
+        "created_at": now,
+        "updated_at": now,
+    }
+    with TRACKER_LOCK:
+        jobs = _tracker_read_unlocked()
+        jobs.insert(0, job)
+        _tracker_write_unlocked(jobs)
+    return job
+
+
+def tracker_move_job(job_id, status):
+    if status not in TRACKER_STATUSES:
+        raise ValueError("Выбрана неизвестная категория вакансии.")
+    with TRACKER_LOCK:
+        jobs = _tracker_read_unlocked()
+        for job in jobs:
+            if str(job.get("id")) == job_id:
+                job["status"] = status
+                job["updated_at"] = datetime.now(timezone.utc).isoformat()
+                _tracker_write_unlocked(jobs)
+                return job
+    return None
 
 # Словарь используется только для распознавания вариантов написания одного навыка.
 # Список требований всегда формируется из конкретного текста вакансии.
@@ -454,6 +524,12 @@ class Handler(SimpleHTTPRequestHandler):
                 "model": api_client.model_name() if api_client.is_configured() else None,
             })
             return
+        if route == "/api/tracker/jobs":
+            try:
+                self.send_json({"jobs": tracker_list_jobs()})
+            except RuntimeError as exc:
+                self.send_json({"error": str(exc)}, 500)
+            return
         super().do_GET()
 
     def send_json(self, payload, status=200):
@@ -467,7 +543,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
-        allowed_routes = {"/api/analyze", "/api/interview/start", "/api/interview/answer"}
+        allowed_routes = {"/api/analyze", "/api/interview/start", "/api/interview/answer", "/api/tracker/jobs"}
         if route not in allowed_routes:
             self.send_error(404)
             return
@@ -479,6 +555,19 @@ class Handler(SimpleHTTPRequestHandler):
             data = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(data, dict):
                 self.send_json({"error": "Ожидался JSON-объект."}, 400)
+                return
+
+            if route == "/api/tracker/jobs":
+                try:
+                    job = tracker_add_job(
+                        data.get("title", ""),
+                        data.get("company", ""),
+                        data.get("status", "planned"),
+                    )
+                except ValueError as exc:
+                    self.send_json({"error": str(exc)}, 400)
+                    return
+                self.send_json({"job": job}, 201)
                 return
 
             if route == "/api/analyze":
@@ -519,6 +608,35 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             # Не отдаём пользователю stack trace или внутренние сведения сервера.
             self.send_json({"error": "Не удалось выполнить запрос. Проверьте входные данные и повторите попытку."}, 500)
+
+    def do_PATCH(self):
+        route = unquote(urlparse(self.path).path)
+        match = re.fullmatch(r"/api/tracker/jobs/([a-fA-F0-9]{32})", route)
+        if not match:
+            self.send_error(404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 10_000:
+                self.send_json({"error": "Некорректный размер запроса."}, 400)
+                return
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(data, dict):
+                self.send_json({"error": "Ожидался JSON-объект."}, 400)
+                return
+            try:
+                job = tracker_move_job(match.group(1), data.get("status"))
+            except ValueError as exc:
+                self.send_json({"error": str(exc)}, 400)
+                return
+            if job is None:
+                self.send_json({"error": "Вакансия не найдена."}, 404)
+                return
+            self.send_json({"job": job})
+        except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json({"error": "Некорректный JSON в запросе."}, 400)
+        except RuntimeError as exc:
+            self.send_json({"error": str(exc)}, 500)
 
     def log_message(self, format, *args):
         print("%s - %s" % (self.address_string(), format % args))
