@@ -1,8 +1,9 @@
+/* ===== Токены Fitly ===== */
 :root{
---ink:#0C1420;--text:#2B3647;--muted:#5A6678;--line:#E2E7EF;--line-strong:#C9D2E0;
---bg:#F5F7FA;--surface:#FFFFFF;--surface-alt:#F0F3F8;
---primary:#1B4DD8;--primary-dark:#13399F;--primary-soft:#E9EFFF;--on-primary:#FFFFFF;
---ok:#0A6E45;--ok-soft:#E4F2EB;--warn:#8A5200;--warn-soft:#FBF0DC;--risk:#A32B20;--risk-soft:#FAEAE8;
+--ink:#0C1420;--text:#0C1420;--muted:rgba(12,20,32,.78);--line:#E2E7EF;--line-strong:#C9D2E0;
+--bg:#EFF3F6;--surface:#FFFFFF;--surface-alt:#EEF3F7;
+--primary:#2A4519;--primary-dark:#1D3211;--primary-soft:#E4EBC4;--on-primary:#FFFFFF;
+--ok:#2A4519;--ok-soft:#E4EBC4;--warn:#0C1420;--warn-soft:#FFFFFF;--risk:#A32B20;--risk-soft:#FAEAE8;
 --r:6px;--r-lg:10px;
 --s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:32px;--s6:48px;--s7:72px;
 --font-h:"Plus Jakarta Sans",system-ui,sans-serif;--font-b:Inter,system-ui,sans-serif;
@@ -236,19 +237,144 @@ footer{background:var(--ink);color:#B8C3D4;padding:var(--s6) 0 var(--s4)}
 /* карточки-ссылки на главной */
 a.card{display:block;color:inherit}
 a.card:hover{text-decoration:none}
-Где какая анимация
-При включённой настройке системы «уменьшить движение» все анимации и переходы сокращаются до 0,01 мс, а плавная прокрутка отключается.
-Ограничения текущей версии
-Код не запускался в браузере после разбиения: это ручной перенос из одного файла, перед показом нужно пройти все семь страниц и проверить консоль на ошибки.
-Анализ, письмо и обратная связь тренажёра остаются заглушками: результат одинаков для любого ввода. По критериям README результат демонстрации должен формироваться самим приложением, поэтому для зачёта нужен серверный вызов модели.
-Страницы не обмениваются данными: письмо и трекер не получают результат анализа, показатели кабинета статичны.
-Шапка и подвал продублированы в каждом HTML-файле. Правка навигации требует изменений в семи местах.
-Карточки трекера живут до обновления страницы.
-Следующие шаги
-Разложить файлы по структуре из первой таблицы, дописать три правила из раздела «Дополнение к css/base.css» и открыть index.html через python -m http.server.
-Пройти сценарий: главная → анализ (пример, пустой ввод, результат) → письмо → тренажёр → трекер (добавить карточку) → кабинет → о проекте. Проверить ширину 360, 768 и 1280 px.
-Проверить, что в index.html и project.html не осталось ссылок на #doc-passport и на GitHub: поиск по проекту по строкам doc-passport и github.com должен вернуть ноль совпадений.
-Заменить setTimeout в js/analysis.js на fetch к эндпоинту FastAPI и рендерить строки матрицы из ответа; добавить ветку ошибки API в блок #analysisStatus.
-Сохранять последний анализ и карточки трекера в localStorage, чтобы письмо, тренажёр и кабинет читали реальные данные.
-Вынести шапку и подвал в общий шаблон (Jinja2 в FastAPI или сборка на стороне фронтенда), чтобы навигация правилась в одном месте.
-Внести в project.html фактические результаты опроса и тестирования после их сбора.
+
+/* ==========================================================
+   Fitly — тема по макету Figma (перекрывает базовые стили выше)
+   ========================================================== */
+:root{--lime:#BBCE72;--forest:#2A4519;--navy:#13212C;--sky:#78A3C6;--sky-soft:#B0D2ED}
+body{color:var(--ink)}
+a{color:var(--forest)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+/* шапка */
+.header{background:var(--lime);border-bottom:1px solid var(--forest)}
+.logo{gap:20px;font-size:25px;color:var(--navy)}
+.logo-mark{width:56px;height:56px;border-radius:50%;background:none;flex:none}
+.nav a{color:var(--navy)}
+.nav a:hover{background:rgba(42,69,25,.14);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--forest);color:#fff;font-weight:600}
+.nav-cta .btn-primary{background:var(--forest)}
+.nav-cta .btn-primary:hover{background:#1d3211}
+.menu-btn{background:#fff;border-color:var(--ink)}
+/* кнопки */
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:#000}
+.btn-ghost{background:#fff;color:var(--ink);border-color:var(--ink)}
+.btn-ghost:hover{background:var(--surface-alt);border-color:var(--ink)}
+.btn-sm.btn-ghost{border-color:var(--line-strong)}
+.hero .btn-ghost{border-color:var(--sky);color:var(--forest)}
+.btn-light{background:var(--forest);color:#fff}
+.btn-light:hover{background:#1d3211}
+/* главная: hero */
+.hero{background:var(--surface-alt);border-bottom:1px solid var(--line)}
+.lede{color:var(--ink)}
+.proof{color:var(--ink)}
+.proof svg{color:var(--forest)}
+.preview{background:#fff;border:2px solid var(--forest);border-radius:10px}
+.preview-bar{background:var(--ink);color:#fff;border-bottom:0}
+.score-head{border-bottom-color:var(--ink)}
+.score small{font-size:20px;font-weight:500;color:var(--ink);margin-left:4px}
+.label{color:var(--ink)}
+.row{font-size:17px}
+/* статусы: различаются иконкой, текстом и начертанием, а не только цветом */
+.badge{background:var(--ink);color:#fff;border:1px solid var(--ink)}
+.badge.ok{background:var(--ink);color:#fff}
+.badge.part{background:#fff;color:var(--ink)}
+.badge.no{background:transparent;color:var(--ink);border-style:dashed}
+/* секции */
+.section--surface{background:#EFF3F6;border:0}
+.section-head p{color:rgba(12,20,32,.8)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,280px));gap:48px;justify-content:center;padding-top:56px}
+.step{position:relative;background:var(--forest);color:#fff;border:1px solid var(--sky-soft);border-radius:40px 40px 20px 20px;padding:68px 24px 28px;text-align:center}
+.step h3{color:#fff}
+.step p{font-size:14px;margin:0;color:rgba(255,255,255,.92)}
+.step-badge{position:absolute;top:-50px;left:50%;transform:translateX(-50%);width:100px;height:100px;border-radius:50%;background:var(--lime);color:var(--forest);border:1px solid var(--forest);display:grid;place-items:center;font:500 19px var(--font-h);letter-spacing:-.02em}
+.step--alt{background:var(--lime);color:var(--ink);border:2px solid var(--navy)}
+.step--alt h3{color:var(--ink)}
+.step--alt p{color:var(--ink)}
+.step--alt .step-badge{background:var(--forest);color:#fff;border-color:var(--navy)}
+/* карточки */
+.card{background:var(--lime);border:3px solid var(--ink);border-radius:10px;color:var(--ink)}
+.card h3{color:var(--ink)}
+.card p{color:inherit}
+.card-icon{background:var(--ink);color:var(--lime);border:1px solid var(--ink);border-radius:6px}
+.card--forest{background:var(--forest);color:var(--lime)}
+.card--forest h3{color:var(--lime)}
+.card--forest .card-icon{background:var(--lime);color:var(--forest)}
+.audience .card{border-width:1px}
+.audience .card:nth-child(even){background:var(--ink);color:#fff;border-color:#fff}
+.audience .card:nth-child(even) h3{color:#fff}
+.cta{background:var(--lime);color:var(--ink);border:4px solid var(--ink);border-radius:10px}
+.cta h2{color:var(--ink)}
+.cta p{color:var(--ink)}
+/* внутренние страницы */
+.page-head{background:var(--lime);border-bottom:1px solid var(--ink)}
+.crumb,.page-head p{color:rgba(12,20,32,.8)}
+.aside-box{background:var(--lime);border:1px solid var(--ink);border-radius:10px}
+.aside-title{background:var(--ink);color:#fff;border-bottom:1px solid #fff}
+.aside-link{color:var(--ink);border-bottom:1px solid #fff}
+.aside-link:hover{background:rgba(255,255,255,.4)}
+.aside-link[aria-current="true"]{background:var(--ink);color:#fff;box-shadow:inset 3px 0 0 #1B4DD8}
+.aside-note{background:var(--lime);border:1px solid var(--ink);color:var(--ink)}
+.panel{background:var(--lime);border:1px solid var(--ink);border-radius:10px}
+.panel-head p,.hint,.counter,.td-note,.rec p,.q-no{color:var(--ink)}
+.panel--forest{background:var(--forest);color:#fff}
+.panel--forest h2,.panel--forest .panel-head p{color:#fff}
+textarea,input[type=text],select{border-color:var(--forest)}
+textarea:focus,input:focus,select:focus{border-color:var(--ink);box-shadow:0 0 0 3px var(--sky-soft)}
+.callout{background:#E9EFFF;border-left-color:var(--forest);color:var(--ink)}
+.callout svg{color:var(--forest)}
+.status{background:#fff}
+.spinner{border-top-color:var(--forest)}
+.score-box{background:#fff;border-color:var(--ink)}
+.score-box p{color:var(--ink)}
+.meter-track{background:#fff}
+.meter-fill{background:var(--forest)}
+.table-scroll{background:#fff;border-color:var(--ink)}
+th{color:var(--ink)}
+.rec{border-bottom-color:rgba(12,20,32,.4)}
+.rec-no{background:var(--ink);color:#fff;border-radius:6px}
+.letter-out{background:#fff;border-color:var(--ink)}
+.feedback{background:#fff;border-color:var(--forest)}
+.feedback strong{color:var(--forest)}
+.timer.is-running{color:var(--forest)}
+.tips li{border-top-color:rgba(12,20,32,.4);color:var(--ink)}
+.tips svg{color:var(--forest)}
+/* трекер */
+.col{background:var(--lime);border:1px solid var(--sky-soft);border-radius:10px}
+.col-head{color:var(--ink)}
+.col-count{background:var(--ink);border:0;color:#fff}
+.job{background:var(--ink);border-color:var(--ink);color:#fff}
+.job b{color:#fff}
+.job span,.job-meta{color:rgba(255,255,255,.85)}
+.col-add{border:0;color:var(--ink)}
+.col-add:hover{background:rgba(255,255,255,.4);color:var(--ink)}
+dialog{background:#fff;border:2px solid var(--ink)}
+/* кабинет */
+.stat{background:var(--forest);border:1px solid var(--ink);border-radius:10px;color:#fff}
+.stat:nth-child(2){background:var(--ink)}
+.stat .label{color:#fff}
+.stat b{color:#fff;font-size:40px}
+.feed{border-bottom-color:rgba(12,20,32,.4)}
+.feed-dot{background:var(--ink);color:#fff;border-radius:6px}
+.feed time{color:rgba(12,20,32,.7)}
+.mini{border-color:var(--ink)}
+.mini p{color:var(--ink)}
+/* подвал: светлый текст на тёмно-зелёном (в макете текст тёмный и не читается) */
+footer{background:var(--forest);color:#E4EBC4}
+.foot .logo{color:#fff}
+.foot .logo-mark{width:40px;height:40px}
+.foot b{color:var(--lime)}
+.foot a,.foot-bottom a{color:#E4EBC4}
+.foot a:hover,.foot-bottom a:hover{color:#fff}
+.foot-bottom{border-top-color:rgba(187,206,114,.35);color:#C6D58C}
+/* адаптив */
+@media(max-width:860px){
+.nav.is-open{background:var(--lime);border-bottom:1px solid var(--forest)}
+.steps{grid-template-columns:1fr;gap:80px;max-width:320px;margin:0 auto}
+}
+@media(max-width:560px){.logo{font-size:21px;gap:12px}.logo-mark{width:44px;height:44px}}
+/* исправления специфичности */
+a.card--forest,a.card--forest p{color:var(--lime)}
+a.card--forest h3{color:var(--lime)}
+.foot a.logo{display:flex;align-items:center;padding:0;margin-bottom:var(--s3)}
+.foot a.logo{font-size:22px}

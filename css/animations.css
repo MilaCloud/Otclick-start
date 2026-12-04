@@ -14,10 +14,9 @@ html{scroll-behavior:smooth}
 .nav a,.aside-link,.col-add,.foot a{transition:background-color var(--dur),color var(--dur),border-color var(--dur)}
 textarea,input[type=text],select{transition:border-color var(--dur),box-shadow var(--dur)}
 .card,.job{transition:border-color var(--dur),box-shadow var(--dur),transform var(--dur)}
-.card:hover{border-color:var(--line-strong);box-shadow:0 6px 18px rgba(12,20,32,.06)}
+a.card:hover{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
 .job:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(12,20,32,.08)}
 .card-icon{transition:background-color var(--dur),color var(--dur)}
-.card:hover .card-icon{background:var(--primary);color:#fff}
 .preview{transition:transform var(--dur-slow) var(--ease),box-shadow var(--dur-slow)}
 .preview:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(12,20,32,.1)}
 /* появление элементов по классам */
