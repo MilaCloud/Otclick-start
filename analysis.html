@@ -33,6 +33,7 @@
 <p class="crumb">Fitly / Анализ резюме</p>
 <h1>Анализ соответствия вакансии</h1>
 <p>Добавьте резюме и текст вакансии. Сервис выделит требования и найдёт подтверждения в вашем опыте.</p>
+<p class="hint" id="apiStatus" aria-live="polite">Проверяем подключение ИИ API…</p>
 </div></div>
 <div class="shell work">
 <aside class="aside" aria-label="Этапы анализа">
@@ -47,7 +48,7 @@
 <div>
 <div class="panel" id="analysisForm">
 <div class="panel-head">
-<div><h2>Исходные данные</h2><p>Вставьте текст. В учебном прототипе данные обрабатываются локально в браузере.</p></div>
+<div><h2>Исходные данные</h2><p>Вставьте текст резюме и вакансии. Требования извлекаются из вакансии, а поиск подтверждений выполняется по каждому пункту отдельно.</p></div>
 <button class="btn btn-ghost btn-sm" id="exampleBtn" type="button">Заполнить примером</button>
 </div>
 <div class="fields">
@@ -60,7 +61,7 @@
 </div>
 <div class="field">
 <label for="vacancyText">Текст вакансии</label>
-<span class="hint" id="vacancyHint">Полное описание должности с блоком требований.</span>
+<span class="hint" id="vacancyHint">Полное описание вакансии. Лучше вставить раздел с требованиями или списком навыков.</span>
 <textarea id="vacancyText" aria-describedby="vacancyHint vacancyCount" required></textarea>
 <p class="counter" id="vacancyCount">0 символов</p>
 <p class="field-error" id="vacancyError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте описание вакансии, не менее 80 символов.</p>
@@ -74,45 +75,34 @@
 <button class="btn btn-ghost" id="resetBtn" type="button">Очистить поля</button>
 <button class="btn btn-primary" id="analyzeBtn" type="button">Проанализировать резюме</button>
 </div>
-<p class="status" id="analysisStatus" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>Структурируем требования и ищем подтверждения…</span></p>
+<p class="status" id="analysisStatus" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="analysisStatusText">Извлекаем требования и ищем подтверждения…</span></p>
+<p class="field-error analysis-error" id="analysisError" role="alert"></p>
 </div>
 <div class="panel" id="analysisResult" hidden>
 <div class="panel-head">
-<div><h2>Матрица требований</h2><p>Junior Data Engineer · демонстрационный расчёт прототипа</p></div>
+<div><h2>Матрица требований</h2><p id="analysisSummaryLine">Результат будет сформирован по тексту вакансии.</p></div>
 <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Сохранить отчёт</button>
 </div>
 <div class="result-top">
 <div class="score-box">
 <span class="label">Соответствие</span>
-<div class="score">78<small>/100</small></div>
-<p>Хорошая база. Сначала раскройте два частично закрытых требования.</p>
+<div class="score"><span id="analysisScore">—</span><small>/100</small></div>
+<p id="analysisScoreMethod">Расчёт появится после анализа вакансии и резюме.</p>
 </div>
-<div class="meters">
-<div class="meter"><span>Технические навыки</span><div class="meter-track"><div class="meter-fill" style="--w:74%"></div></div><b>74</b></div>
-<div class="meter"><span>Инструменты</span><div class="meter-track"><div class="meter-fill" style="--w:63%"></div></div><b>63</b></div>
-<div class="meter"><span>Командная работа</span><div class="meter-track"><div class="meter-fill" style="--w:72%"></div></div><b>72</b></div>
-<div class="meter"><span>Образование</span><div class="meter-track"><div class="meter-fill" style="--w:100%"></div></div><b>100</b></div>
-</div>
+<div class="meters" id="analysisCounts" aria-live="polite"></div>
 </div>
 <div class="table-scroll">
 <table>
-<caption class="sr">Соответствие требований вакансии данным резюме</caption>
-<thead><tr><th scope="col">Требование</th><th scope="col">Статус</th><th scope="col">Обоснование и рекомендация</th></tr></thead>
-<tbody>
-<tr><td><strong>Python</strong></td><td><span class="badge ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Закрыто</span></td><td class="td-note">Описан учебный ETL-пайплайн на Python. Добавьте объём данных и результат.</td></tr>
-<tr><td><strong>SQL и PostgreSQL</strong></td><td><span class="badge ok"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Закрыто</span></td><td class="td-note">Указан опыт аналитических запросов, СУБД названа явно.</td></tr>
-<tr><td><strong>Docker</strong></td><td><span class="badge part"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Частично</span></td><td class="td-note">Инструмент упомянут, но не описан сценарий применения в проекте.</td></tr>
-<tr><td><strong>Apache Airflow</strong></td><td><span class="badge no"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Не подтверждено</span></td><td class="td-note">Упоминаний нет. Не добавляйте навык без реального опыта, зафиксируйте его как цель обучения.</td></tr>
-<tr><td><strong>Командная разработка</strong></td><td><span class="badge part"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Частично</span></td><td class="td-note">Командный проект назван, но не раскрыты ваша роль и процесс работы с Git.</td></tr>
-</tbody>
+<caption class="sr">Соответствие извлечённых требований вакансии данным резюме</caption>
+<thead><tr><th scope="col">Требование из вакансии</th><th scope="col">Статус</th><th scope="col">Подтверждение в резюме</th></tr></thead>
+<tbody id="requirementRows"></tbody>
 </table>
 </div>
+<p class="hint" id="analysisNotice"></p>
 </div>
 <div class="panel" id="analysisRecs" hidden>
-<div class="panel-head"><div><h2>Приоритетные улучшения</h2><p>Сначала изменения с наибольшим влиянием на соответствие вакансии.</p></div></div>
-<div class="rec"><span class="rec-no">01</span><div><h4>Подтвердите практику с Docker</h4><p>Укажите, в каком проекте применяли контейнеры, что запускали и какой результат получили.</p></div></div>
-<div class="rec"><span class="rec-no">02</span><div><h4>Раскройте роль в командном проекте</h4><p>Добавьте размер команды, личную зону ответственности, процесс ревью и итог проекта.</p></div></div>
-<div class="rec"><span class="rec-no">03</span><div><h4>Не добавляйте Airflow без опыта</h4><p>Подготовьте честный ответ для интервью и короткий план изучения инструмента.</p></div></div>
+<div class="panel-head"><div><h2>Приоритетные улучшения</h2><p>Рекомендации сформированы по требованиям, которые подтверждены частично или не найдены в резюме.</p></div></div>
+<div id="recommendationList"></div>
 <div class="form-actions">
 <a class="btn btn-ghost" href="letter.html">Создать письмо</a>
 <a class="btn btn-primary" href="tracker.html">Сохранить в трекер</a>
@@ -136,6 +126,7 @@
 </div>
 </footer>
 <script src="js/common.js"></script>
+<script src="js/api-status.js"></script>
 <script src="js/analysis.js"></script>
 </body>
 </html>

@@ -33,47 +33,68 @@
 <p class="crumb">Fitly / Тренажёр собеседования</p>
 <h1>Тренировка собеседования</h1>
 <p>Вопросы построены на требованиях вакансии и пробелах, найденных при анализе резюме.</p>
+<p class="hint" id="apiStatus" aria-live="polite">Проверяем подключение ИИ API…</p>
 </div></div>
 <div class="shell work">
 <aside class="aside" aria-label="План сессии">
 <div class="aside-box">
 <p class="aside-title">План сессии</p>
-<button class="aside-link" type="button" data-q="0" aria-current="true">1. Технический опыт</button>
-<button class="aside-link" type="button" data-q="1">2. Практический кейс</button>
-<button class="aside-link" type="button" data-q="2">3. Командная работа</button>
-<button class="aside-link" type="button" data-q="3">4. Мотивация</button>
+<button class="aside-link" type="button" data-q="0" aria-current="true" disabled>1. Вопрос</button>
+<button class="aside-link" type="button" data-q="1" disabled>2. Вопрос</button>
+<button class="aside-link" type="button" data-q="2" disabled>3. Вопрос</button>
+<button class="aside-link" type="button" data-q="3" disabled>4. Вопрос</button>
 </div>
-<p class="aside-note">Таймер можно не использовать: ограничение по времени включается вручную.</p>
+<p class="aside-note">В сессии четыре неповторяющихся вопроса. После четвёртого ответа появится итоговая оценка.</p>
 </aside>
 <div class="interview">
-<div class="panel">
-<p class="q-no" id="qNo">Вопрос 1 из 4</p>
-<h2 class="q-text" id="qText">Расскажите о проекте, где вы использовали Python для обработки данных. Какую задачу вы решали?</h2>
+<section class="panel" id="questionPanel" aria-label="Текущий вопрос">
+<p class="q-no" id="qNo">Подготавливаем тренировку</p>
+<h2 class="q-text" id="qText">Загружаем требования из последнего анализа…</h2>
 <div class="field">
 <label for="answerText">Ваш ответ</label>
-<span class="hint" id="answerHint">Структура: ситуация, ваша задача, действия, измеримый результат.</span>
-<textarea id="answerText" aria-describedby="answerHint answerCount"></textarea>
+<span class="hint" id="answerHint">Опишите контекст, свою задачу, конкретные действия и результат.</span>
+<textarea id="answerText" aria-describedby="answerHint answerCount" disabled></textarea>
 <p class="counter" id="answerCount">0 символов</p>
-<p class="field-error" id="answerError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Напишите ответ не короче 60 символов.</p>
+<p class="field-error" id="answerError">Напишите ответ не короче 30 символов или пропустите вопрос.</p>
 </div>
 <div class="feedback" id="feedback" role="status" aria-live="polite">
-<strong><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Ответ принят</strong>
-<span>Основа хорошая. Добавьте объём данных, личную зону ответственности и измеримый итог проекта.</span>
+<strong id="feedbackTitle">Ответ принят</strong>
+<span id="feedbackText"></span>
 </div>
 <div class="form-actions">
-<button class="btn btn-ghost" id="skipBtn" type="button">Следующий вопрос</button>
-<button class="btn btn-primary" id="answerBtn" type="button">Проверить ответ</button>
+<button class="btn btn-ghost" id="skipBtn" type="button" disabled>Пропустить вопрос</button>
+<button class="btn btn-primary" id="answerBtn" type="button" disabled>Отправить ответ</button>
+<button class="btn btn-primary" id="nextBtn" type="button" hidden>Следующий вопрос</button>
 </div>
+<p class="field-error" id="interviewError" role="alert" hidden></p>
+</section>
+<section class="panel" id="interviewResult" aria-live="polite" hidden>
+<p class="q-no">Тренировка завершена</p>
+<h2 class="q-text">Результат собеседования</h2>
+<p class="timer" id="finalScore">—/100</p>
+<h3 id="finalRating">Оценка подготовки</h3>
+<p id="finalRecommendation"></p>
+<div class="result-counts" id="finalCounts"></div>
+<h3>Разбор ответов</h3>
+<div id="answerBreakdown"></div>
+<h3>Что улучшить</h3>
+<ul id="focusAreas"></ul>
+<p class="hint" id="scoreMethod"></p>
+<p class="hint" id="scoreNotice"></p>
+<div class="form-actions">
+<a class="btn btn-primary" href="analysis.html">Вернуться к анализу</a>
+<button class="btn btn-ghost" id="restartBtn" type="button">Новая тренировка</button>
 </div>
-<aside class="panel" aria-label="Таймер и подсказки">
+</section>
+<aside class="panel" id="timerPanel" aria-label="Таймер и подсказки">
 <span class="label">Время на ответ</span>
 <p class="timer" id="timer">02:00</p>
 <button class="btn btn-ghost btn-sm" id="timerBtn" type="button">Запустить таймер</button>
 <ul class="tips">
-<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Начните с короткого контекста задачи.</li>
-<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Отделите свой вклад от работы команды.</li>
-<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Назовите измеримый результат.</li>
-<li><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Не приписывайте себе незнакомые инструменты.</li>
+<li>Начните с короткого контекста задачи.</li>
+<li>Отделите свой вклад от работы команды.</li>
+<li>Назовите измеримый результат.</li>
+<li>Не приписывайте себе незнакомые инструменты.</li>
 </ul>
 </aside>
 </div>
@@ -94,6 +115,7 @@
 </div>
 </footer>
 <script src="js/common.js"></script>
+<script src="js/api-status.js"></script>
 <script src="js/interview.js"></script>
 </body>
 </html>

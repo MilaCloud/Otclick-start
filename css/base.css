@@ -378,3 +378,18 @@ a.card--forest,a.card--forest p{color:var(--lime)}
 a.card--forest h3{color:var(--lime)}
 .foot a.logo{display:flex;align-items:center;padding:0;margin-bottom:var(--s3)}
 .foot a.logo{font-size:22px}
+
+
+/* Interview training result */
+.aside-link:disabled{cursor:default;opacity:.82}
+.result-counts{display:grid;gap:10px;margin:var(--s3) 0 var(--s4)}
+.result-counts .meter{grid-template-columns:1fr 52px;padding:10px 12px;background:var(--surface-alt);border-radius:var(--r)}
+.answer-review{align-items:start}
+.answer-review h4{font-size:15px;margin:0;color:var(--ink)}
+.answer-review p{line-height:1.5}
+#interviewResult h3{margin-top:var(--s4);margin-bottom:var(--s2)}
+#focusAreas{padding-left:22px;color:var(--muted);font-size:14px}
+#focusAreas li{margin:6px 0}
+
+/* Respect the HTML hidden attribute even on styled buttons and panels. */
+[hidden]{display:none!important}
