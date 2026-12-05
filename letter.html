@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Сопроводительное письмо — Fitly</title>
-<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
 <a class="skip" href="#main">Перейти к содержанию</a>
 <header class="header">
 <div class="shell navbar">
-<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.svg" alt="" width="56" height="56">Fitly</a>
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="56" height="56">Fitly</a>
 <nav class="nav" id="nav" aria-label="Основная навигация">
 <a href="index.html">Главная</a>
 <a href="analysis.html">Анализ резюме</a>
@@ -30,7 +30,6 @@
 </header>
 <main id="main">
 <div class="page-head"><div class="shell">
-<p class="crumb">Fitly / Сопроводительное письмо</p>
 <h1>Черновик сопроводительного письма</h1>
 <p>Письмо собирается только из подтверждённых фактов анализа. Проверьте и отредактируйте текст перед отправкой.</p>
 </div></div>
@@ -75,19 +74,25 @@
 </main>
 <footer>
 <div class="shell">
-<div class="foot">
-<div>
-<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.svg" alt="" width="40" height="40">Fitly</a>
+<div class="foot foot--simple">
+<div class="foot-brand">
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="40" height="40">Fitly</a>
 <p>Интеллектуальный помощник для анализа резюме, подготовки к собеседованию и управления поиском работы. Учебный проект стартап-интенсива.</p>
 </div>
-<div><b>Продукт</b><a href="analysis.html">Анализ резюме</a><a href="letter.html">Письмо</a><a href="interview.html">Тренажёр</a><a href="tracker.html">Трекер</a></div>
-<div><b>Проект</b><a href="project.html#doc-research">Исследование</a><a href="project.html#doc-competitors">Конкуренты</a><a href="project.html#doc-plan">План 20 дней</a></div>
-<div><b>Данные</b><a href="project.html#doc-check">Обработка данных</a></div>
+<nav class="foot-nav" aria-label="Разделы продукта">
+<b>Продукт</b>
+<div class="foot-links">
+<a href="analysis.html">Анализ резюме</a>
+<a href="letter.html" aria-current="page">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html">Трекер</a>
 </div>
-<div class="foot-bottom"><span>© 2026 Fitly · Учебный MVP</span><span>HRTech · Школа 21</span></div>
+</nav>
+</div>
 </div>
 </footer>
 <script src="js/common.js"></script>
+<script src="js/custom-select.js"></script>
 <script src="js/letter.js"></script>
 </body>
 </html>

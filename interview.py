@@ -379,7 +379,7 @@ class InterviewSessionManager:
                 "requirement": questions[0]["requirement"],
                 "ai_enabled": api_client.is_configured(),
                 "question_source": "ai" if ai_questions else "rules",
-                "notice": "Вопросы сформированы ИИ." if ai_questions else ("Используются резервные вопросы по шаблонам." if api_client.is_configured() else "ИИ API не настроен; используются локальные вопросы."),
+                "notice": "Вопросы сформированы ИИ." if ai_questions else ("Используются резервные вопросы по шаблонам." if api_client.is_configured() else "Используются вопросы по шаблонам."),
             }
 
     def submit_answer(self, session_id: str, answer: str = "", skip: bool = False) -> Dict[str, Any]:
@@ -433,7 +433,7 @@ class InterviewSessionManager:
                 if result["evaluation_mode"] == "ai":
                     result["notice"] = "Вопросы и оценка ответов сформированы языковой моделью. Балл служит учебной обратной связью, а не решением о найме."
                 elif result["evaluation_mode"] == "mixed":
-                    result["notice"] = "Часть вопросов или оценок сформирована ИИ; для отдельных этапов использован локальный резервный алгоритм."
+                    result["notice"] = "Часть вопросов или оценок сформирована ИИ. Балл служит учебной обратной связью, а не решением о найме."
                 if session["api_warnings"]:
                     result["api_warning"] = "Некоторые запросы к ИИ не выполнились; для них использована резервная оценка."
                 return {

@@ -1,0 +1,151 @@
+import unittest
+from unittest.mock import patch
+
+import app
+from interview import InterviewSessionManager
+
+
+class VacancyAnalysisAITests(unittest.TestCase):
+    @patch("app.api_client.is_configured", return_value=True)
+    @patch("app.api_client.model_name", return_value="test-model")
+    @patch("app.api_client.complete_json")
+    def test_ai_analysis_checks_source_quotes_and_resume_evidence(self, complete_json, _model, _configured):
+        vacancy = (
+            "Python-разработчик для продуктовой команды. Требования к кандидату:\n"
+            "- Практический опыт Python\n"
+            "- Опыт работы с PostgreSQL\n"
+            "Будет плюсом опыт Docker."
+        )
+        resume = "Разработал сервис на Python и поддерживал его. Использовал PostgreSQL для хранения данных."
+        complete_json.return_value = {
+            "requirements": [
+                {
+                    "text": "Практический опыт Python",
+                    "source_quote": "Практический опыт Python",
+                    "importance": "required",
+                    "status": "covered",
+                    "evidence_quote": "Разработал сервис на Python",
+                    "reason": "Есть практический пример разработки.",
+                },
+                {
+                    "text": "Опыт работы с PostgreSQL",
+                    "source_quote": "Опыт работы с PostgreSQL",
+                    "importance": "required",
+                    "status": "covered",
+                    "evidence_quote": "Использовал PostgreSQL для хранения данных",
+                    "reason": "Упомянуто практическое применение.",
+                },
+                {
+                    "text": "Docker",
+                    "source_quote": "опыт Docker",
+                    "importance": "preferred",
+                    "status": "covered",
+                    "evidence_quote": "Использовал Docker в production",
+                    "reason": "Цитата отсутствует в резюме и должна быть отклонена.",
+                },
+            ]
+        }
+
+        result = app.analyze(resume, vacancy)
+        self.assertEqual(result["analysis_mode"], "ai")
+        self.assertEqual(len(result["requirements"]), 3)
+        self.assertEqual(result["requirements"][0]["status"], "covered")
+        self.assertEqual(result["requirements"][2]["status"], "missing")
+        self.assertEqual(result["requirements"][2]["evidence"], "")
+        self.assertLess(result["score"], 100)
+
+    @patch("app.api_client.is_configured", return_value=True)
+    @patch("app.api_client.complete_json", return_value={"requirements": []})
+    def test_ai_empty_requirements_returns_error(self, _complete, _configured):
+        result = app.analyze("Опыт кандидата " * 20, "Описание компании и условий вакансии " * 5)
+        self.assertIn("error", result)
+        self.assertNotIn("score", result)
+
+
+class InterviewAITests(unittest.TestCase):
+    @patch("interview.api_client.is_configured", return_value=True)
+    @patch("interview.api_client.complete_json")
+    def test_ai_generates_questions_and_evaluates_answers(self, complete_json, _configured):
+        complete_json.side_effect = [
+            {
+                "questions": [
+                    {"requirement_index": 0, "question": "Расскажите о задаче, где вы применяли Python в реальном проекте.", "kind": "experience"},
+                    {"requirement_index": 1, "question": "Как бы вы спроектировали SQL-запрос для большой таблицы и почему?", "kind": "approach"},
+                    {"requirement_index": 2, "question": "Опишите сложность при работе с Docker и способ её устранения.", "kind": "problem_solving"},
+                    {"requirement_index": 0, "question": "Какой измеримый результат вы получили благодаря Python?", "kind": "results"},
+                ]
+            },
+            {
+                "score": 88,
+                "level": "Сильный ответ",
+                "feedback": "Хороший конкретный пример с личными действиями и результатом.",
+                "strengths": ["Есть контекст", "Описан личный вклад"],
+                "improvements": ["Добавьте архитектурные детали"],
+                "metrics": {"relevance": 90, "detail": 85, "actions": 90, "result": 85},
+            },
+        ]
+
+        manager = InterviewSessionManager()
+        session = manager.start_session(["Python", "SQL", "Docker"])
+        self.assertEqual(session["question_source"], "ai")
+        self.assertTrue(session["ai_enabled"])
+        response = manager.submit_answer(
+            session["session_id"],
+            "Я разработал на Python сервис обработки данных, настроил этапы и проверил результат. В итоге время обработки снизилось на 25 процентов.",
+        )
+        self.assertFalse(response["finished"])
+        self.assertEqual(response["answer_feedback"]["evaluation_mode"], "ai")
+        self.assertEqual(response["answer_feedback"]["score"], 88)
+        self.assertEqual(complete_json.call_count, 2)
+
+    @patch("interview.api_client.is_configured", return_value=True)
+    @patch("interview.api_client.complete_json", side_effect=Exception("unexpected"))
+    def test_question_generation_uses_local_fallback_on_api_error(self, _complete, _configured):
+        manager = InterviewSessionManager()
+        session = manager.start_session(["Python"])
+        self.assertEqual(session["question_source"], "rules")
+        self.assertIn("резервные", session["notice"])
+
+
+class RoutMyConfigurationTests(unittest.TestCase):
+    def test_routmy_defaults_are_selected(self):
+        import api_client
+        with patch.dict("os.environ", {
+            "ROUTMY_API_KEY": "test-rout-key",
+        }, clear=True):
+            self.assertTrue(api_client.is_configured())
+            self.assertEqual(api_client.model_name(), "qwen/qwen3.7-max")
+
+    @patch("api_client.urlopen")
+    def test_request_targets_routmy_responses_endpoint(self, urlopen):
+        import api_client
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self):
+                return ('{"output":[{"type":"message","content":[{"type":"output_text","text":"{\\"ok\\":true}"}]}]}').encode("utf-8")
+
+        urlopen.return_value = FakeResponse()
+        with patch.dict("os.environ", {
+            "ROUTMY_API_KEY": "test-rout-key",
+            "ROUTMY_BASE_URL": "https://api.rout.my/v1",
+            "ROUTMY_MODEL": "qwen/qwen3.7-max",
+            "ROUTMY_TIMEOUT": "25",
+        }, clear=True):
+            result = api_client.complete_json("Return JSON.", {"hello": "world"})
+
+        self.assertEqual(result, {"ok": True})
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.rout.my/v1/responses")
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-rout-key")
+        import json
+        body = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(body["model"], "qwen/qwen3.7-max")
+        self.assertEqual(body["text"]["format"]["type"], "json_object")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -393,3 +393,65 @@ a.card--forest h3{color:var(--lime)}
 
 /* Respect the HTML hidden attribute even on styled buttons and panels. */
 [hidden]{display:none!important}
+
+/* ---- правки: логотип, отчёт на главной, выравнивание полей анализа ---- */
+.logo-mark{border-radius:0;background:none;object-fit:contain}
+.preview .row{border-bottom:0;padding:16px 0;font-size:18px}
+.preview .badge,.preview .badge.ok,.preview .badge.part,.preview .badge.no{background:var(--ink);color:#fff;border:1px solid var(--ink);border-style:solid;justify-content:center;min-width:120px;padding:7px 18px}
+.preview .score-head{padding-bottom:var(--s3);margin-bottom:var(--s2)}
+.fields{align-items:start}
+.fields-aligned>.field{display:grid;grid-template-rows:subgrid;grid-row:span 5;row-gap:0;min-width:0}
+.fields-aligned .field textarea{width:100%}
+@supports not (grid-template-rows:subgrid){.fields-aligned .hint{min-height:3.4em}}
+
+/* ---- правки: шапка таблицы, кнопка трекера, выравнивание тренажёра ---- */
+.table-scroll th{background:var(--ink);color:#fff;border-bottom-color:var(--ink)}
+.panel--forest>.panel-head .btn-primary{background:var(--lime);color:var(--ink)}
+.panel--forest>.panel-head .btn-primary:hover{background:#CCDB8A}
+.aside-title{margin:0}
+.interview{align-items:start}
+.interview>.panel{margin-top:0}
+
+/* ---- правки: пропорции блока результата и ширина итога тренажёра ---- */
+@media(min-width:861px){
+.result-top{grid-template-columns:3fr 2fr;gap:var(--s5)}
+.score-box .score{font-size:64px}
+.score-box p{font-size:14px;max-width:52ch}
+}
+.interview>#interviewResult{grid-column:1/-1}
+
+/* ---- правки: полупрозрачный итог тренажёра, плотные поля письма, выпадающие списки ---- */
+#scoreMethod,#scoreNotice{opacity:.6}
+.fields{row-gap:var(--s3)}
+.cs{position:relative;width:100%}
+.cs-native{display:none!important}
+.cs-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:11px 12px;background:#fff;border:1px solid var(--forest);border-radius:var(--r);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .16s,box-shadow .16s}
+.cs-btn:hover:not(:disabled){border-color:var(--ink)}
+.cs-btn:focus-visible,.cs-btn[aria-expanded="true"]{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--sky-soft)}
+.cs-btn:disabled{opacity:.6;cursor:default}
+.cs-btn.is-placeholder .cs-text{color:rgba(12,20,32,.65)}
+.cs-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-chevron{flex:none;transition:transform .16s}
+.cs-btn[aria-expanded="true"] .cs-chevron{transform:rotate(180deg)}
+.cs--compact .cs-btn{min-height:36px;padding:6px 8px;font-size:12px;background:#F7F9EF;border-color:rgba(12,20,32,.35)}
+.cs-list{position:fixed;z-index:1000;margin:0;padding:6px;list-style:none;overflow-y:auto;background:#fff;border:1px solid var(--ink);border-radius:8px;box-shadow:4px 4px 0 var(--ink);animation:cs-in .12s ease-out}
+.cs-list[hidden]{display:none}
+.cs-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:6px;font-size:15px;color:var(--ink);cursor:pointer}
+.cs-opt.is-active{background:var(--lime)}
+.cs-opt[aria-selected="true"]{font-weight:600}
+.cs-check{flex:none;opacity:0;color:var(--forest)}
+.cs-opt[aria-selected="true"] .cs-check{opacity:1}
+.cs-list--compact .cs-opt{padding:8px 10px;font-size:13px}
+@keyframes cs-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cs-list{animation:none}.cs-btn,.cs-chevron{transition:none}}
+
+/* ---- подвал: бренд и только раздел «Продукт» ---- */
+.foot--simple{grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:var(--s6);align-items:start}
+.foot--simple p{max-width:460px;color:#E4EBC4;line-height:1.55}
+.foot-nav{justify-self:center;min-width:220px}
+.foot-nav>b{color:var(--lime);margin-bottom:18px}
+.foot-links{display:grid;grid-template-columns:1fr;gap:6px}
+.foot .foot-links a{display:block;padding:5px 0;border:0;border-radius:0;font-weight:400;transition:color .16s}
+.foot .foot-links a:hover,.foot .foot-links a:focus-visible{background:transparent;border:0;color:#fff;text-decoration:underline}
+.foot .foot-links a[aria-current="page"]{background:transparent;border:0;color:#fff;text-decoration:underline}
+@media(max-width:760px){.foot--simple{grid-template-columns:1fr;gap:var(--s4)}.foot-nav{justify-self:start;min-width:0}}

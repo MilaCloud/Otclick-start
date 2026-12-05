@@ -1,0 +1,7 @@
+﻿.env
+__pycache__/
+*.py[cod]
+.DS_Store
+
+data/tracker_jobs.json
+data/tracker_jobs.json.tmp

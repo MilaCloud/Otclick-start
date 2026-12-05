@@ -108,7 +108,7 @@ async function startInterview() {
     } catch (error) {
         qNo.textContent = "Тренировка не начата";
         qText.textContent = "Не удалось загрузить вопросы.";
-        showError(error.message || "Не удалось связаться с сервером. Запустите проект командой python app.py.");
+        showError(error.message || "Не удалось связаться с сервером. Обновите страницу и попробуйте ещё раз.");
         setControls(false);
         skipBtn.disabled = true;
     }
@@ -240,7 +240,7 @@ function renderFinalResult(result) {
         focus.appendChild(good);
     }
     document.getElementById("scoreMethod").textContent = result.score_method || "";
-    document.getElementById("scoreNotice").textContent = [result.notice, result.api_warning].filter(Boolean).join(" ");
+    document.getElementById("scoreNotice").textContent = result.notice || "";
     resultPanel.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 

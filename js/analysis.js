@@ -209,7 +209,7 @@ analyzeBtn.addEventListener("click", async function () {
         if (thisRequest !== requestVersion) return;
         var message = error && error.message ? error.message : "Не удалось выполнить анализ.";
         if (error instanceof TypeError) {
-            message = "Не удалось связаться с сервером анализа. Запустите приложение командой python app.py и откройте http://127.0.0.1:8000.";
+            message = "Не удалось связаться с сервером анализа. Обновите страницу и попробуйте ещё раз.";
         }
         showError(message);
     } finally {

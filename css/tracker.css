@@ -2,8 +2,8 @@
 .tracker-notice{margin:-8px 0 16px;padding:10px 12px;border:1px solid rgba(12,20,32,.35);border-radius:8px;background:rgba(255,255,255,.58);font-size:13px;color:var(--ink)}
 .tracker-notice.is-error{background:#FAEAE8;border-color:#A32B20;color:#7D2119}
 .tracker-notice.is-success{background:#E4EBC4;border-color:var(--forest);color:var(--forest)}
-.board{grid-template-columns:repeat(4,minmax(230px,1fr));align-items:start;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 12px}
-.col{min-height:260px;display:flex;flex-direction:column;transition:background .16s,border-color .16s,box-shadow .16s}
+.board{grid-template-columns:repeat(4,minmax(230px,1fr));align-items:stretch;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 12px}
+.col{min-width:0;min-height:260px;display:flex;flex-direction:column;transition:background .16s,border-color .16s,box-shadow .16s}
 .col.is-over{background:#DCE8AC;border:2px dashed var(--forest);box-shadow:0 0 0 3px rgba(42,69,25,.12)}
 .col-head{gap:10px}
 .col-head h3{font-size:15px;margin:0;color:var(--ink)}

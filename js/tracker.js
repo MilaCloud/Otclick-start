@@ -20,9 +20,16 @@
   var lastFocus = null;
   var draggedJobId = null;
 
+  // Информационные и «успешные» сообщения не показываем; видны только ошибки.
   function showNotice(message, kind) {
+    if (kind !== "error") {
+      notice.textContent = "";
+      notice.hidden = true;
+      return;
+    }
     notice.textContent = message;
-    notice.className = "tracker-notice" + (kind ? " is-" + kind : "");
+    notice.className = "tracker-notice is-error";
+    notice.hidden = false;
   }
 
   async function request(url, options) {
@@ -151,7 +158,7 @@
       render();
       showNotice(jobs.length ? "Вакансии загружены. Перемещайте карточки между категориями." : "Пока нет вакансий. Добавьте первую карточку.");
     } catch (error) {
-      showNotice(error.message + " Убедитесь, что приложение запущено через python app.py.", "error");
+      showNotice(error.message, "error");
       Object.keys(STATUS_LABELS).forEach(function (status) {
         var list = document.querySelector('[data-list="' + status + '"]');
         var count = document.querySelector('[data-count="' + status + '"]');
