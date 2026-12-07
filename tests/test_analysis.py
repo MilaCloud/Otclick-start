@@ -4,6 +4,51 @@ import app
 
 
 class RequirementAnalysisTests(unittest.TestCase):
+    def test_conjunction_only_splits_two_named_skills(self):
+        self.assertEqual(app.split_requirement_line("Python и Django"), ["Python", "Django"])
+        self.assertEqual(
+            app.split_requirement_line("умение работать в команде и самостоятельно"),
+            ["умение работать в команде и самостоятельно"],
+        )
+
+    def test_postgresql_does_not_inherit_generic_sql_alias(self):
+        patterns = app.requirement_patterns("Опыт работы с PostgreSQL")
+        self.assertIn(r"\bpostgres(?:ql)?\b", patterns)
+        self.assertNotIn(r"\bsql\b", patterns)
+        row = app.analyze_requirement(
+            "Писал запросы SQL и работал с MySQL.",
+            {"text": "PostgreSQL", "weight": 1.0},
+        )
+        self.assertEqual(row["status"], "missing")
+
+    def test_one_weak_token_match_does_not_force_partial(self):
+        row = app.analyze_requirement(
+            "Designed a platform.",
+            {"text": "Cloud platform design for high availability architecture", "weight": 1.0},
+        )
+        self.assertLess(row["coverage"], 0.35)
+        self.assertEqual(row["status"], "missing")
+        self.assertEqual(row["evidence"], "")
+
+    def test_evidence_prefers_specific_project_sentence_with_metrics(self):
+        resume = (
+            "Python. Разработал сервис на Python, который обрабатывает 5k RPS. Python."
+        )
+        row = app.analyze_requirement(resume, {"text": "Python", "weight": 1.0})
+        self.assertIn("5k RPS", row["evidence"])
+        self.assertEqual(row["status"], "covered")
+
+    def test_matrix_hides_categories_without_vacancy_requirements(self):
+        from pathlib import Path
+        source = (Path(app.ROOT) / "js" / "analysis.js").read_text(encoding="utf-8")
+        self.assertIn("if (!hasRequirements) return;", source)
+
+    def test_private_config_extensions_are_not_served(self):
+        self.assertTrue(app.Handler._is_private_resource("/config.json"))
+        self.assertTrue(app.Handler._is_private_resource("/settings.yaml"))
+        self.assertTrue(app.Handler._is_private_resource("/.env"))
+        self.assertFalse(app.Handler._is_private_resource("/favicon.ico"))
+
     def test_tracker_fields_are_extracted_from_vacancy_text(self):
         title, company = app.tracker_fields_from_vacancy(
             "Вакансия: Product Analyst\nРаботодатель: Acme GmbH\nТребования: SQL, Python."

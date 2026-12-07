@@ -4,6 +4,10 @@
 var O = window.Otclick;
 var resume = document.getElementById("resumeText");
 var vacancy = document.getElementById("vacancyText");
+var resumePdf = document.getElementById("resumePdf");
+var vacancyPdf = document.getElementById("vacancyPdf");
+var resumePdfName = document.getElementById("resumePdfName");
+var vacancyPdfName = document.getElementById("vacancyPdfName");
 var result = document.getElementById("analysisResult");
 var recs = document.getElementById("analysisRecs");
 var statusBox = document.getElementById("analysisStatus");
@@ -26,6 +30,25 @@ function clearInterviewContext() {
 [resume, vacancy].forEach(function (field) {
     field.addEventListener("input", clearInterviewContext);
 });
+
+function updateFileName(input, label) {
+    var file = input.files && input.files[0];
+    label.textContent = file ? file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " МБ" : "Файл не выбран";
+}
+
+[[resumePdf, resumePdfName], [vacancyPdf, vacancyPdfName]].forEach(function (pair) {
+    pair[0].addEventListener("change", function () {
+        updateFileName(pair[0], pair[1]);
+        clearInterviewContext();
+    });
+});
+
+function clearSelectedFiles() {
+    resumePdf.value = "";
+    vacancyPdf.value = "";
+    updateFileName(resumePdf, resumePdfName);
+    updateFileName(vacancyPdf, vacancyPdfName);
+}
 
 O.count(resume, "resumeCount");
 O.count(vacancy, "vacancyCount");
@@ -104,7 +127,9 @@ function renderMatrix(requirements) {
 
     items.forEach(function (item) {
         var hasRequirements = item.weight > 0;
-        var score = hasRequirements ? Math.round(item.points / item.weight * 100) : null;
+        // Не показываем категории, которых нет в текущей вакансии.
+        if (!hasRequirements) return;
+        var score = Math.round(item.points / item.weight * 100);
         var meter = make("div", "meter");
         meter.appendChild(make("span", "meter-label", item.label));
 
@@ -113,15 +138,14 @@ function renderMatrix(requirements) {
         track.setAttribute("aria-label", item.label);
         track.setAttribute("aria-valuemin", "0");
         track.setAttribute("aria-valuemax", "100");
-        track.setAttribute("aria-valuenow", String(score === null ? 0 : score));
-        if (score === null) track.setAttribute("aria-valuetext", "В вакансии нет требований этой категории");
+        track.setAttribute("aria-valuenow", String(score));
 
         var fill = make("div", "meter-fill");
-        fill.style.setProperty("--w", (score === null ? 0 : score) + "%");
+        fill.style.setProperty("--w", score + "%");
         track.appendChild(fill);
         meter.appendChild(track);
 
-        var value = make("b", "meter-value", score === null ? "—" : String(score));
+        var value = make("b", "meter-value", String(score));
         meter.appendChild(value);
         target.appendChild(meter);
     });
@@ -191,6 +215,7 @@ document.getElementById("exampleBtn").addEventListener("click", function () {
     requestVersion += 1;
     statusBox.classList.remove("is-shown");
     analyzeBtn.disabled = false;
+    clearSelectedFiles();
     resume.value = "Junior Data Engineer. Разработал на Python учебный ETL-пайплайн для обработки CSV-файлов объёмом до 2 ГБ. Писал аналитические запросы в PostgreSQL. Использовал Docker для локального запуска базы данных. Участвовал в командном учебном проекте из четырёх человек, работал с Git.";
     vacancy.value = "Junior Data Engineer\nТребования:\n- Python\n- Уверенный SQL и PostgreSQL\n- Docker\n- Базовое знание Apache Airflow\n- Опыт командной разработки и работы с Git\nЗадачи: создание и поддержка ETL-процессов, контроль качества данных, участие в код-ревью.";
     resume.dispatchEvent(new Event("input"));
@@ -205,6 +230,7 @@ document.getElementById("resetBtn").addEventListener("click", function () {
     requestVersion += 1;
     resume.value = "";
     vacancy.value = "";
+    clearSelectedFiles();
     resume.dispatchEvent(new Event("input"));
     vacancy.dispatchEvent(new Event("input"));
     O.setError(resume, "resumeError", false);
@@ -220,24 +246,36 @@ analyzeBtn.addEventListener("click", async function () {
     // Скрываем предыдущий отчёт до новой проверки, чтобы он не выдавался за свежий результат.
     clearOutput();
     clearError();
-    var badResume = resume.value.trim().length < 80;
-    var badVacancy = vacancy.value.trim().length < 80;
+    var resumeFile = resumePdf.files && resumePdf.files[0];
+    var vacancyFile = vacancyPdf.files && vacancyPdf.files[0];
+    var badResume = resume.value.trim().length < 80 && !resumeFile;
+    var badVacancy = vacancy.value.trim().length < 80 && !vacancyFile;
     O.setError(resume, "resumeError", badResume);
     O.setError(vacancy, "vacancyError", badVacancy);
     if (badResume) { O.replay(resume, "is-invalid"); resume.focus(); return; }
     if (badVacancy) { O.replay(vacancy, "is-invalid"); vacancy.focus(); return; }
 
     var thisRequest = ++requestVersion;
-    statusText.textContent = "Извлекаем требования из вакансии и проверяем каждое по резюме…";
+    statusText.textContent = (resumeFile || vacancyFile)
+        ? "Читаем PDF-документы, извлекаем требования из вакансии и сопоставляем их с резюме…"
+        : "Извлекаем требования из вакансии и проверяем каждое по резюме…";
     statusBox.classList.add("is-shown");
     analyzeBtn.disabled = true;
 
     try {
-        var response = await fetch("/api/analyze", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ resume: resume.value, vacancy: vacancy.value })
-        });
+        var requestOptions = { method: "POST" };
+        if (resumeFile || vacancyFile) {
+            var formData = new FormData();
+            formData.append("resume", resume.value);
+            formData.append("vacancy", vacancy.value);
+            if (resumeFile) formData.append("resume_pdf", resumeFile, resumeFile.name);
+            if (vacancyFile) formData.append("vacancy_pdf", vacancyFile, vacancyFile.name);
+            requestOptions.body = formData;
+        } else {
+            requestOptions.headers = { "Content-Type": "application/json" };
+            requestOptions.body = JSON.stringify({ resume: resume.value, vacancy: vacancy.value });
+        }
+        var response = await fetch("/api/analyze", requestOptions);
         var data = await response.json();
         if (thisRequest !== requestVersion) return;
         if (!response.ok || data.error) {

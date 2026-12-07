@@ -38,7 +38,7 @@ class VacancyAnalysisAITests(unittest.TestCase):
                 {
                     "text": "Docker",
                     "source_quote": "опыт Docker",
-                    "importance": "preferred",
+                    "importance": "normal",
                     "status": "covered",
                     "evidence_quote": "Использовал Docker в production",
                     "reason": "Цитата отсутствует в резюме и должна быть отклонена.",
@@ -52,7 +52,25 @@ class VacancyAnalysisAITests(unittest.TestCase):
         self.assertEqual(result["requirements"][0]["status"], "covered")
         self.assertEqual(result["requirements"][2]["status"], "missing")
         self.assertEqual(result["requirements"][2]["evidence"], "")
+        self.assertEqual(result["requirements"][2]["weight"], 0.75)
         self.assertLess(result["score"], 100)
+
+    @patch("app.api_client.is_configured", return_value=True)
+    @patch("app.api_client.model_name", return_value="test-model")
+    @patch("app.api_client.complete_json", return_value={"requirements": [{
+        "text": "6+ лет общего опыта",
+        "source_quote": "6+ лет общего опыта, из них 2+ года в роли lead",
+        "importance": "required",
+        "status": "missing",
+        "evidence_quote": "",
+        "reason": "Нет подтверждения.",
+    }]})
+    def test_prompt_explicitly_splits_nested_experience_requirements(self, complete_json, _model, _configured):
+        vacancy = "Требования: 6+ лет общего опыта, из них 2+ года в роли lead."
+        app.analyze_with_ai("Опыт разработчика " * 20, vacancy)
+        instructions = complete_json.call_args.args[0]
+        self.assertIn("Разбивай составные требования на отдельные проверяемые пункты", instructions)
+        self.assertIn("2+ года опыта в роли lead", instructions)
 
     @patch("app.api_client.is_configured", return_value=True)
     @patch("app.api_client.complete_json", return_value={"requirements": []})

@@ -104,30 +104,45 @@ def tracker_fields_from_vacancy(vacancy):
     return title, company
 
 def backfill_analysis_job_links():
-    """Связывает анализы прошлых версий с карточками, созданными после анализа."""
+    """Связывает однозначно совпадающие старые анализы и карточки вакансий."""
     jobs = [job for job in tracker_list_jobs() if not job.get("has_analysis")]
     unlinked = database.list_unlinked_analyses(DATABASE_FILE)
 
     def normalise(value):
         return re.sub(r"\s+", " ", str(value or "").lower().replace("ё", "е")).strip()
 
+    by_title = {}
+    by_title_company = {}
+    for job in jobs:
+        title_key = normalise(job["title"])
+        company_key = normalise(job["company"])
+        by_title.setdefault(title_key, []).append(job)
+        by_title_company.setdefault((title_key, company_key), []).append(job)
+
+    assigned_job_ids = set()
     for analysis in unlinked:
         title, company = tracker_fields_from_vacancy(analysis.get("vacancy_text", ""))
-        matches = [job for job in jobs if normalise(job["title"]) == normalise(title)]
+        title_key = normalise(title)
         if company != "Компания не указана":
-            same_company = [job for job in matches if normalise(job["company"]) == normalise(company)]
-            if same_company:
-                matches = same_company
-        if len(matches) == 1:
+            matches = by_title_company.get((title_key, normalise(company)), [])
+        else:
+            matches = by_title.get(title_key, [])
+        # Не связываем автоматически одноимённые вакансии разных компаний.
+        # Индексы остаются неизменными, чтобы одна удачная связь не делала
+        # следующий неоднозначный анализ ошибочно «однозначным».
+        if len(matches) == 1 and matches[0]["id"] not in assigned_job_ids:
             job = matches[0]
             if database.link_analysis_to_job(analysis["id"], job["id"], DATABASE_FILE):
-                jobs.remove(job)
+                assigned_job_ids.add(job["id"])
 
 
 # Словарь используется только для распознавания вариантов написания одного навыка.
 # Список требований всегда формируется из конкретного текста вакансии.
 SKILLS = {
     "Python": [r"\bpython\b", r"питон"],
+    "Django": [r"\bdjango\b", r"джанго"],
+    "Go": [r"\bgolang\b", r"\bgo\b"],
+    "Redis": [r"\bredis\b"],
     "SQL": [r"\bsql\b", r"\bpostgres(?:ql)?\b", r"структурированн\w* язык запросов"],
     "PostgreSQL": [r"\bpostgres(?:ql)?\b", r"постгрес"],
     "MySQL": [r"\bmysql\b"],
@@ -181,7 +196,7 @@ STOP_WORDS = set((
     "уровень use using experience knowledge ability strong good required nice "
 ).split())
 
-WORD_RE = re.compile(r"[a-zа-яё][a-zа-яё0-9+#.]*", re.I)
+WORD_RE = re.compile(r"[a-zа-яё][a-zа-яё0-9+#]*(?:\.[a-zа-яё0-9+#]+)*", re.I)
 ACTION_WORDS = re.compile(
     r"использ\w*|разработ\w*|создал\w*|создан\w*|работал\w*|примен\w*|настро\w*|"
     r"внедрил\w*|реализ\w*|поддерж\w*|писал\w*|участв\w*|руковод\w*|"
@@ -199,20 +214,35 @@ def has_term(text, patterns):
     return any(re.search(pattern, value, re.I) for pattern in patterns)
 
 
+def _contains_known_skill(value):
+    """True only when a fragment contains a named skill from the local dictionary."""
+    candidate = norm(value)
+    return any(re.search(alias, candidate, re.I) for aliases in SKILLS.values() for alias in aliases)
+
+
 def split_requirement_line(value):
-    """Разделяет перечисления в одной строке, сохраняя формулировку пунктов."""
+    """Разделяет перечисления, но не отрывает смысловые дополнения союзами «и/and»."""
     value = BULLET_PREFIX.sub("", value).strip().strip(";,. ")
     if not value:
         return []
-    chunks = re.split(
-        r"\s*(?:;|\||•|●)\s*|\s*,\s*|(?<=[.!?])\s+|\s+(?:и|and)\s+",
-        value, flags=re.I
-    )
-    chunks = [part.strip(" .;,:–—-") for part in chunks if part.strip(" .;,:–—-")]
-    # Если деление дало слишком много обрывков, оставляем цельную исходную формулировку.
-    if len(chunks) > 1 and any(len(part) < 2 for part in chunks):
+
+    chunks = re.split(r"\s*(?:;|\||•|●)\s*|\s*,\s*|(?<=[.!?])\s+", value)
+    expanded = []
+    for chunk in chunks:
+        chunk = chunk.strip(" .;,:–—-")
+        if not chunk:
+            continue
+        conjunction_parts = [part.strip(" .;,:–—-") for part in re.split(r"\s+(?:и|and)\s+", chunk, flags=re.I)]
+        # «Python и Django» — два самостоятельных навыка; «работа в команде и самостоятельно» —
+        # одно составное качество, поэтому по одному союзу строку не разрезаем.
+        if len(conjunction_parts) > 1 and all(part and _contains_known_skill(part) for part in conjunction_parts):
+            expanded.extend(conjunction_parts)
+        else:
+            expanded.append(chunk)
+
+    if len(expanded) > 1 and any(len(part) < 2 for part in expanded):
         return [value]
-    return chunks or [value]
+    return expanded or [value]
 
 
 def clean_candidate(value):
@@ -344,12 +374,45 @@ def stem(word):
 
 
 def requirement_patterns(requirement):
+    """Возвращает только алиасы, которые буквально встречаются в требовании.
+
+    Нельзя переносить остальные алиасы совпавшей группы: для PostgreSQL это
+    иначе добавило бы общий шаблон SQL и давало ложные совпадения с MySQL/NoSQL.
+    """
+    candidate = norm(requirement)
     matches = []
-    for _name, aliases in SKILLS.items():
-        if has_term(requirement, aliases):
-            matches.extend(aliases)
-    # Уникальные шаблоны сохраняют порядок и позволяют распознавать синонимы.
+    for aliases in SKILLS.values():
+        for alias in aliases:
+            if re.search(alias, candidate, re.I):
+                matches.append(alias)
     return list(dict.fromkeys(matches))
+
+
+def _evidence_quality(fragment, requirement):
+    """Оценивает полезность цитаты: конкретное действие, контекст проекта и результат."""
+    value = norm(fragment)
+    score = 0
+    has_action = bool(ACTION_WORDS.search(fragment))
+    has_numbers = bool(re.search(r"\d+(?:[.,]\d+)?\s*(?:%|процент\w*|rps|ms|мс|лет|года|years?)?", value, re.I))
+    has_project_context = bool(re.search(
+        r"проект\w*|сервис\w*|систем\w*|приложен\w*|команд\w*|production|продакшен|клиент\w*|"
+        r"результат\w*|производительн\w*|нагрузк\w*|api|баз\w* данных", value, re.I
+    ))
+    if has_action:
+        score += 3
+    if has_numbers:
+        score += 2
+    if has_project_context:
+        score += 2
+    if any(re.search(pattern, fragment, re.I) for pattern in requirement_patterns(requirement)):
+        score += 2
+    # Предпочитаем законченные предложения разумной длины очень длинным фрагментам.
+    word_count = len(value.split())
+    if 8 <= word_count <= 45:
+        score += 1
+    if word_count > 70:
+        score -= 2
+    return (score, has_action, has_numbers, -abs(word_count - 24))
 
 
 def analyze_requirement(resume, requirement):
@@ -402,16 +465,17 @@ def analyze_requirement(resume, requirement):
             start = max(0, start_hit - 100)
             end = min(len(resume), end_hit + 130)
         fragment = re.sub(r"\s+", " ", resume[start:end]).strip()
-        evidence_options.append((bool(ACTION_WORDS.search(fragment)), len(fragment), fragment))
-    _has_context, _length, evidence = max(evidence_options, key=lambda item: (item[0], item[1]))
-    has_context = _has_context
+        evidence_options.append((_evidence_quality(fragment, text), fragment))
+    _quality, evidence = max(evidence_options, key=lambda item: item[0])
+    has_context = bool(ACTION_WORDS.search(evidence))
 
     if coverage >= 0.75 and has_context:
         status = "covered"
-    elif coverage >= 0.35 or hits:
+    elif coverage >= 0.35:
         status = "partial"
     else:
         status = "missing"
+        evidence = ""
 
     return {
         "requirement": text,
@@ -472,11 +536,60 @@ def _build_analysis_result(rows, mode, model=None):
     }
 
 
+def _find_source_quote(source, quote):
+    """Найти точную цитату с допуском к разному количеству пробелов."""
+    words = str(quote or "").strip().split()
+    if not words:
+        return None
+    pattern = r"\s+".join(re.escape(word) for word in words)
+    return re.search(pattern, str(source or ""), re.I)
+
+
+def _validated_importance(vacancy, source_quote, model_importance):
+    """Проверяет важность по маркерам в контексте самой вакансии."""
+    fallback = str(model_importance or "normal").lower()
+    if fallback not in {"required", "normal", "preferred"}:
+        fallback = "normal"
+    quote_match = _find_source_quote(vacancy, source_quote)
+    if not quote_match:
+        return fallback
+
+    start, end = quote_match.span()
+    line_start = vacancy.rfind("\n", 0, start) + 1
+    line_end = vacancy.find("\n", end)
+    if line_end < 0:
+        line_end = len(vacancy)
+    same_line = vacancy[line_start:line_end]
+
+    # Контекст действует до следующего раздела (например, «Обязанности» или «Условия»).
+    prefix = vacancy[:start]
+    context_start = max(0, start - 1200)
+    context = prefix[context_start:]
+    reset_pattern = re.compile(
+        r"(?im)^\s*(?:обязанности|задачи|условия|мы предлагаем|о компании|о нас|"
+        r"responsibilities|what we offer|about us)\b[^\n]*"
+    )
+    resets = list(reset_pattern.finditer(context))
+    if resets:
+        context = context[resets[-1].end():]
+
+    desirable_before = list(DESIRABLE_MARKERS.finditer(context))
+    mandatory_before = list(MANDATORY_MARKERS.finditer(context))
+    desirable_same_line = bool(DESIRABLE_MARKERS.search(same_line))
+    mandatory_same_line = bool(MANDATORY_MARKERS.search(same_line))
+
+    if desirable_same_line or desirable_before:
+        return "preferred"
+    if mandatory_same_line or mandatory_before:
+        return "required"
+    return fallback
+
+
 def analyze_with_ai(resume, vacancy):
     instructions = """Ты — эксперт по анализу резюме. Сопоставь резюме и вакансию строго по текстам.
 Верни только JSON-объект с ключом requirements — массивом объектов.
 Каждый объект: text (короткое понятное название требования), source_quote (дословная непрерывная цитата из вакансии, подтверждающая, что это именно требование к кандидату), importance (required, preferred или normal), status (covered, partial или missing), evidence_quote (дословная непрерывная цитата из резюме либо пустая строка), reason (краткое объяснение на русском).
-Извлекай только требования к кандидату: навыки, опыт, знания, образование, языки, инструменты и компетенции. Не превращай обязанности работодателя, описание компании, условия или преимущества вакансии в требования. Не добавляй знаний и технологий, которых нет в вакансии. Не объединяй несвязанные требования. Сохраняй важные условия, например уровень опыта или владение конкретной технологией.
+Извлекай только требования к кандидату: навыки, опыт, знания, образование, языки, инструменты и компетенции. Не превращай обязанности работодателя, описание компании, условия или преимущества вакансии в требования. Не добавляй знаний и технологий, которых нет в вакансии. Не объединяй несвязанные требования. Разбивай составные требования на отдельные проверяемые пункты: например, «6+ лет общего опыта, из них 2+ года в роли lead» — это два отдельных требования («6+ лет общего опыта» и «2+ года опыта в роли lead»), каждое со своей дословной source_quote из вакансии. Не теряй уточнения, ограничения, числа, уровни и специализации. Сохраняй важные условия, например уровень опыта или владение конкретной технологией.
 Для evidence_quote используй только точный непрерывный фрагмент резюме — не пересказывай своими словами. Если подтверждения нет, status=missing и evidence_quote пустая строка. Если есть лишь косвенное или неполное подтверждение, status=partial. Если есть прямое и достаточное подтверждение, status=covered. Не выдумывай цитаты. source_quote также должен быть дословным фрагментом вакансии.
 importance=required для явно обязательных условий, preferred для желательных/будет плюсом, normal для остальных. Если требования извлечь нельзя, верни пустой массив."""
     response = api_client.complete_json(
@@ -512,9 +625,7 @@ importance=required для явно обязательных условий, pre
             status = "missing"
         elif status not in ("covered", "partial"):
             status = "partial"
-        importance = str(item.get("importance") or "normal").lower()
-        if importance not in weights:
-            importance = "normal"
+        importance = _validated_importance(vacancy, source_quote, item.get("importance"))
         reason = str(item.get("reason") or "").strip()
         rows.append({
             "requirement": text,
@@ -636,7 +747,17 @@ class Handler(SimpleHTTPRequestHandler):
         parts = [part for part in route.split("/") if part]
         if any(part.startswith(".") or part in {"__pycache__", "instance", "data"} for part in parts):
             return True
-        return any(part.lower().endswith((".sqlite", ".sqlite3", ".db", ".py", ".pyc")) for part in parts)
+        private_extensions = (
+            ".sqlite", ".sqlite3", ".db", ".py", ".pyc", ".json", ".yaml", ".yml",
+            ".toml", ".ini", ".env", ".pem", ".key", ".crt", ".log", ".bak",
+        )
+        private_names = {"config", "secrets", "credentials", "settings"}
+        for part in parts:
+            lower = part.lower()
+            stem_name, _extension = os.path.splitext(lower)
+            if lower.endswith(private_extensions) or stem_name in private_names:
+                return True
+        return False
 
     def do_HEAD(self):
         route = unquote(urlparse(self.path).path)
@@ -809,14 +930,14 @@ class Handler(SimpleHTTPRequestHandler):
 
         result = analyze(resume, vacancy)
         if not result.get("error"):
-            saved = database.save_analysis(resume, vacancy, result, DATABASE_FILE)
+            # Анализ и карточка создаются одной транзакцией: нельзя получить сохранённый
+            # анализ без вакансии в трекере или карточку без связанного анализа.
+            job_title, job_company = tracker_fields_from_vacancy(vacancy)
+            saved, job = database.save_analysis_with_job(
+                resume, vacancy, result, job_title, job_company, "planned", DATABASE_FILE
+            )
             result["history_id"] = saved["id"]
             result["saved_at"] = saved["created_at"]
-
-            # Каждый успешный анализ автоматически создаёт вакансию в колонке «Планирую».
-            job_title, job_company = tracker_fields_from_vacancy(vacancy)
-            job = tracker_add_job(job_title, job_company, "planned")
-            database.link_analysis_to_job(saved["id"], job["id"], DATABASE_FILE)
 
             # Если анализ запускался из PDF, исходные документы сохраняются в карточке трекера.
             for document_type, item in uploaded_documents.items():

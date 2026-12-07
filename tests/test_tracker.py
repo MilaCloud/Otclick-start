@@ -116,6 +116,26 @@ class TrackerApiTests(unittest.TestCase):
         except HTTPError as error:
             return error.code, json.loads(error.read().decode("utf-8"))
 
+    def test_backfill_links_by_title_and_company_without_cross_linking_same_titles(self):
+        title = "Backfill Platform Analyst Unique"
+        company_a = database.add_job(title, "Company Alpha", "planned", app.DATABASE_FILE)
+        company_b = database.add_job(title, "Company Beta", "planned", app.DATABASE_FILE)
+        analysis_a = database.save_analysis(
+            "Resume A", f"Вакансия: {title}\nКомпания: Company Alpha", {"requirements": []}, app.DATABASE_FILE
+        )
+        analysis_ambiguous = database.save_analysis(
+            "Resume B", f"Вакансия: {title}", {"requirements": []}, app.DATABASE_FILE
+        )
+
+        app.backfill_analysis_job_links()
+
+        linked_a = database.get_job_analysis(company_a["id"], app.DATABASE_FILE)
+        linked_b = database.get_job_analysis(company_b["id"], app.DATABASE_FILE)
+        self.assertEqual(linked_a["analysis_id"], analysis_a["id"])
+        self.assertIsNone(linked_b["analysis_id"])
+        unlinked_ids = {row["id"] for row in database.list_unlinked_analyses(app.DATABASE_FILE)}
+        self.assertIn(analysis_ambiguous["id"], unlinked_ids)
+
     def test_empty_board_has_no_demo_vacancies(self):
         status, payload = self.call_api("/api/tracker/jobs")
         self.assertEqual(status, 200)

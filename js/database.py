@@ -430,6 +430,47 @@ def save_analysis(resume: str, vacancy: str, result: Dict[str, Any],
     return {"id": analysis_id, "created_at": created_at}
 
 
+def save_analysis_with_job(resume: str, vacancy: str, result: Dict[str, Any],
+                           title: str, company: str, status: str = "planned",
+                           database_file: Optional[str] = None) -> Tuple[Dict[str, str], Dict[str, Any]]:
+    """Атомарно сохраняет анализ и связанную с ним карточку вакансии."""
+    title = str(title or "").strip()
+    company = str(company or "").strip()
+    if not title or not company:
+        raise ValueError("Укажите должность и компанию.")
+    if status not in TRACKER_STATUSES:
+        raise ValueError("Выбрана неизвестная категория вакансии.")
+
+    analysis_id = uuid.uuid4().hex
+    job_id = uuid.uuid4().hex
+    created_at = datetime.now(timezone.utc).isoformat()
+    result_json = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+    job = {
+        "id": job_id,
+        "title": title[:160],
+        "company": company[:160],
+        "status": status,
+        "created_at": created_at,
+        "updated_at": created_at,
+    }
+
+    with _database(database_file) as connection:
+        connection.execute(
+            """INSERT INTO tracker_jobs
+               (id, title, company, status, created_at, updated_at)
+               VALUES (:id, :title, :company, :status, :created_at, :updated_at)""",
+            job,
+        )
+        connection.execute(
+            """INSERT INTO analyses
+               (id, created_at, resume_text, vacancy_text, result_json, tracker_job_id)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (analysis_id, created_at, str(resume), str(vacancy), result_json, job_id),
+        )
+
+    return {"id": analysis_id, "created_at": created_at}, job
+
+
 def save_interview_session(session_id: str, session: Dict[str, Any],
                            database_file: Optional[str] = None) -> None:
     created_at = float(session.get("created_at", 0))

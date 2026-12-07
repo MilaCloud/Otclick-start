@@ -63,6 +63,17 @@ class DatabaseTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_analysis_and_tracker_job_are_saved_atomically(self):
+        result = {"score": 80, "requirements": [{"requirement": "Python", "status": "covered", "weight": 1.0}]}
+        saved, job = database.save_analysis_with_job(
+            "Resume text", "Data Engineer\nCompany: Example Ltd.", result,
+            "Data Engineer", "Example Ltd.", "planned", self.database_file,
+        )
+        linked = database.get_job_analysis(job["id"], self.database_file)
+        self.assertEqual(linked["analysis_id"], saved["id"])
+        self.assertEqual(linked["requirements"], result["requirements"])
+        self.assertTrue(database.list_jobs(self.database_file)[0]["has_analysis"])
+
     def test_analysis_is_linked_to_specific_tracker_vacancy(self):
         job = database.add_job("Data Engineer", "Example Ltd.", "planned", self.database_file)
         requirements = [{"text": "Python", "status": "covered", "weight": 1}]

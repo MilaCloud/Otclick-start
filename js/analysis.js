@@ -127,7 +127,9 @@ function renderMatrix(requirements) {
 
     items.forEach(function (item) {
         var hasRequirements = item.weight > 0;
-        var score = hasRequirements ? Math.round(item.points / item.weight * 100) : null;
+        // Не показываем категории, которых нет в текущей вакансии.
+        if (!hasRequirements) return;
+        var score = Math.round(item.points / item.weight * 100);
         var meter = make("div", "meter");
         meter.appendChild(make("span", "meter-label", item.label));
 
@@ -136,15 +138,14 @@ function renderMatrix(requirements) {
         track.setAttribute("aria-label", item.label);
         track.setAttribute("aria-valuemin", "0");
         track.setAttribute("aria-valuemax", "100");
-        track.setAttribute("aria-valuenow", String(score === null ? 0 : score));
-        if (score === null) track.setAttribute("aria-valuetext", "В вакансии нет требований этой категории");
+        track.setAttribute("aria-valuenow", String(score));
 
         var fill = make("div", "meter-fill");
-        fill.style.setProperty("--w", (score === null ? 0 : score) + "%");
+        fill.style.setProperty("--w", score + "%");
         track.appendChild(fill);
         meter.appendChild(track);
 
-        var value = make("b", "meter-value", score === null ? "—" : String(score));
+        var value = make("b", "meter-value", String(score));
         meter.appendChild(value);
         target.appendChild(meter);
     });
