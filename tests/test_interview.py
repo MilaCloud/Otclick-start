@@ -1,6 +1,6 @@
 import unittest
 
-from interview import InterviewSessionManager
+from fitly.interview import InterviewSessionManager
 
 
 class InterviewSessionTests(unittest.TestCase):

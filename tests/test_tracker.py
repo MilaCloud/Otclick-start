@@ -5,39 +5,50 @@ from io import BytesIO
 import tempfile
 import threading
 import unittest
-from http.server import ThreadingHTTPServer
-from urllib.request import Request, urlopen
+from http.cookiejar import CookieJar
+from urllib.request import HTTPCookieProcessor, Request, build_opener, install_opener, urlopen
 from urllib.error import HTTPError
 from pypdf import PdfWriter
 
-import app
-import database
-from interview import InterviewSessionManager
+from fitly import database
+from fitly.context import AppContext
+from fitly.interview import InterviewSessionManager
+from fitly.tracker import backfill_analysis_job_links
+from fitly.web import create_server
 
 
 class TrackerApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp_dir = tempfile.TemporaryDirectory()
-        cls.original_database_file = app.DATABASE_FILE
-        app.DATABASE_FILE = os.path.join(cls.temp_dir.name, "fitly.sqlite3")
-        database.initialize(app.DATABASE_FILE)
-        app.INTERVIEW_SESSIONS = InterviewSessionManager(storage=database.SQLiteStorage(app.DATABASE_FILE))
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        cls.database_file = os.path.join(cls.temp_dir.name, "fitly.sqlite3")
+        cls.context = AppContext.create(cls.database_file)
+        cls.server = create_server(cls.context, "127.0.0.1", 0)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.base_url = "http://127.0.0.1:%s" % cls.server.server_address[1]
+        # Все запросы идут от имени зарегистрированного пользователя: cookie сессии
+        # сохраняется в CookieJar и автоматически подставляется в urlopen.
+        install_opener(build_opener(HTTPCookieProcessor(CookieJar())))
+        request = Request(
+            cls.base_url + "/api/auth/register",
+            data=json.dumps({"email": "tracker@test.local", "password": "tracker-pass-1"}).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urlopen(request, timeout=5) as response:
+            cls.user_id = json.loads(response.read().decode("utf-8"))["user"]["id"]
 
     @classmethod
     def tearDownClass(cls):
+        install_opener(None)
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=2)
-        app.DATABASE_FILE = cls.original_database_file
         cls.temp_dir.cleanup()
 
     def setUp(self):
-        connection = sqlite3.connect(app.DATABASE_FILE)
+        connection = sqlite3.connect(self.database_file)
         try:
             connection.execute("DELETE FROM tracker_jobs")
             connection.commit()
@@ -118,22 +129,22 @@ class TrackerApiTests(unittest.TestCase):
 
     def test_backfill_links_by_title_and_company_without_cross_linking_same_titles(self):
         title = "Backfill Platform Analyst Unique"
-        company_a = database.add_job(title, "Company Alpha", "planned", app.DATABASE_FILE)
-        company_b = database.add_job(title, "Company Beta", "planned", app.DATABASE_FILE)
+        company_a = database.add_job(title, "Company Alpha", "planned", self.database_file)
+        company_b = database.add_job(title, "Company Beta", "planned", self.database_file)
         analysis_a = database.save_analysis(
-            "Resume A", f"Вакансия: {title}\nКомпания: Company Alpha", {"requirements": []}, app.DATABASE_FILE
+            "Resume A", f"Вакансия: {title}\nКомпания: Company Alpha", {"requirements": []}, self.database_file
         )
         analysis_ambiguous = database.save_analysis(
-            "Resume B", f"Вакансия: {title}", {"requirements": []}, app.DATABASE_FILE
+            "Resume B", f"Вакансия: {title}", {"requirements": []}, self.database_file
         )
 
-        app.backfill_analysis_job_links()
+        backfill_analysis_job_links(self.database_file)
 
-        linked_a = database.get_job_analysis(company_a["id"], app.DATABASE_FILE)
-        linked_b = database.get_job_analysis(company_b["id"], app.DATABASE_FILE)
+        linked_a = database.get_job_analysis(company_a["id"], self.database_file)
+        linked_b = database.get_job_analysis(company_b["id"], self.database_file)
         self.assertEqual(linked_a["analysis_id"], analysis_a["id"])
         self.assertIsNone(linked_b["analysis_id"])
-        unlinked_ids = {row["id"] for row in database.list_unlinked_analyses(app.DATABASE_FILE)}
+        unlinked_ids = {row["id"] for row in database.list_unlinked_analyses(self.database_file)}
         self.assertIn(analysis_ambiguous["id"], unlinked_ids)
 
     def test_empty_board_has_no_demo_vacancies(self):
@@ -152,7 +163,7 @@ class TrackerApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(len(listed["jobs"]), 1)
         self.assertEqual(listed["jobs"][0]["id"], job_id)
-        connection = sqlite3.connect(app.DATABASE_FILE)
+        connection = sqlite3.connect(self.database_file)
         try:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM tracker_jobs").fetchone()[0], 1)
         finally:
@@ -242,7 +253,7 @@ class TrackerApiTests(unittest.TestCase):
             "Требования: SQL, Python и аналитическое мышление.\n"
             "Обязанности: подготовка отчётов и анализ данных для команды."
         )
-        with patch("app.analyze", return_value=fake_result):
+        with patch("fitly.web.api.analysis.run_analysis", return_value=fake_result):
             status, payload = self.call_api("/api/analyze", "POST", {
                 "resume": "A resume text long enough for this endpoint validation. " * 3,
                 "vacancy": vacancy,
@@ -282,8 +293,8 @@ class TrackerApiTests(unittest.TestCase):
             "Обязанности: подготовка отчётов и анализ данных для команды."
         )
         pdf_data = self.create_pdf()
-        with patch("app.extract_pdf_text", side_effect=[resume_text, vacancy_text]), \
-             patch("app.analyze", return_value=fake_result):
+        with patch("fitly.documents.extract_pdf_text", side_effect=[resume_text, vacancy_text]), \
+             patch("fitly.web.api.analysis.run_analysis", return_value=fake_result):
             status, payload = self.analyze_multipart(
                 {"resume": "", "vacancy": ""},
                 [
@@ -309,7 +320,7 @@ class TrackerApiTests(unittest.TestCase):
 
     def test_analysis_pdf_without_extractable_text_returns_helpful_error(self):
         from unittest.mock import patch
-        with patch("app.extract_pdf_text", return_value=""):
+        with patch("fitly.documents.extract_pdf_text", return_value=""):
             status, payload = self.analyze_multipart(
                 {"resume": "", "vacancy": ""},
                 [("resume_pdf", "scanned-resume.pdf", self.create_pdf())],
@@ -330,7 +341,7 @@ class TrackerApiTests(unittest.TestCase):
             "answer": "Я разработал небольшой сервис на Python, добавил проверки и измерил результат работы.",
         })
         self.assertEqual(status, 200)
-        app.INTERVIEW_SESSIONS = InterviewSessionManager(storage=database.SQLiteStorage(app.DATABASE_FILE))
+        self.context.interview_sessions = InterviewSessionManager(storage=database.SQLiteStorage(self.database_file))
         status, restored = self.call_api("/api/interview/session/" + session_id)
         self.assertEqual(status, 200)
         self.assertEqual(restored["question_number"], 2)

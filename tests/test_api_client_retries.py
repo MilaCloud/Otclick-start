@@ -8,7 +8,7 @@ from email.message import Message
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-import api_client
+from fitly import api_client, env
 
 
 class APIClientRetryTests(unittest.TestCase):
@@ -17,10 +17,10 @@ class APIClientRetryTests(unittest.TestCase):
             dotenv_path = os.path.join(temp_dir, ".env")
             with open(dotenv_path, "wb") as file:
                 file.write("# Ключ приложения\nROUTMY_API_KEY=test-key\n".encode("cp1251"))
-            with patch.object(api_client, "ROOT", temp_dir):
+            with patch.object(env, "ROOT", temp_dir):
                 with patch.dict(os.environ, {}, clear=False):
                     os.environ.pop("ROUTMY_API_KEY", None)
-                    api_client._load_dotenv()
+                    env.load_dotenv()
                     self.assertEqual(os.environ.get("ROUTMY_API_KEY"), "test-key")
                     os.environ.pop("ROUTMY_API_KEY", None)
 

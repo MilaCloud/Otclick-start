@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Трекер вакансий — Fitly</title>
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/tracker.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="header">
+  <div class="shell navbar">
+    <a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="56" height="56">Fitly</a>
+    <nav class="nav" id="nav" aria-label="Основная навигация">
+      <a href="index.html">Главная</a>
+      <a href="analysis.html">Анализ резюме</a>
+      <a href="letter.html">Письмо</a>
+      <a href="interview.html">Тренажёр</a>
+      <a href="tracker.html" aria-current="page">Трекер</a>
+      <a href="dashboard.html">Кабинет</a>
+    </nav>
+    <div class="nav-cta"><a class="btn btn-primary btn-sm" href="analysis.html">Начать анализ</a></div>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<main id="main">
+  <div class="page-head"><div class="shell">
+    <h1>Трекер вакансий</h1>
+    <p>Сохраняйте интересные вакансии и перетаскивайте карточки по этапам поиска работы. Изменения сохраняются на сервере.</p>
+  </div></div>
+  <div class="shell work work--single tracker-work">
+    <section class="panel panel--forest" aria-labelledby="trackerTitle">
+      <div class="panel-head">
+        <div><h2 id="trackerTitle">Мои вакансии</h2><p>Перетаскивайте карточки между категориями, чтобы менять этап поиска работы.</p></div>
+        <button class="btn btn-primary btn-sm" id="addJobBtn" type="button">Добавить вакансию</button>
+      </div>
+      <div id="trackerNotice" class="tracker-notice" role="status" aria-live="polite" hidden></div>
+      <div class="board" id="jobBoard" aria-label="Доска вакансий">
+        <section class="col" data-dropzone="planned" aria-labelledby="plannedTitle">
+          <div class="col-head"><h3 id="plannedTitle">Планирую</h3><span class="col-count" data-count="planned">0</span></div>
+          <div class="job-list" data-list="planned" aria-label="Вакансии, которые планирую рассмотреть"></div>
+          <button class="col-add" type="button" data-status="planned">+ Добавить в категорию</button>
+        </section>
+        <section class="col" data-dropzone="sent" aria-labelledby="sentTitle">
+          <div class="col-head"><h3 id="sentTitle">Отклик отправлен</h3><span class="col-count" data-count="sent">0</span></div>
+          <div class="job-list" data-list="sent" aria-label="Вакансии с отправленным откликом"></div>
+          <button class="col-add" type="button" data-status="sent">+ Добавить в категорию</button>
+        </section>
+        <section class="col" data-dropzone="interview" aria-labelledby="interviewTitle">
+          <div class="col-head"><h3 id="interviewTitle">Интервью</h3><span class="col-count" data-count="interview">0</span></div>
+          <div class="job-list" data-list="interview" aria-label="Вакансии на этапе интервью"></div>
+          <button class="col-add" type="button" data-status="interview">+ Добавить в категорию</button>
+        </section>
+        <section class="col" data-dropzone="result" aria-labelledby="resultTitle">
+          <div class="col-head"><h3 id="resultTitle">Результат</h3><span class="col-count" data-count="result">0</span></div>
+          <div class="job-list" data-list="result" aria-label="Вакансии с итоговым результатом"></div>
+          <button class="col-add" type="button" data-status="result">+ Добавить в категорию</button>
+        </section>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="jobDialog" aria-labelledby="jobDialogTitle">
+  <form method="dialog" class="dialog-in" id="jobForm">
+    <input type="hidden" id="jobId" value="">
+    <h2 id="jobDialogTitle">Новая вакансия</h2>
+    <p class="hint">Укажите должность и компанию так, как они написаны в вакансии. К карточке можно прикрепить PDF резюме и PDF с описанием вакансии.</p>
+    <div class="dialog-grid">
+      <div class="field"><label for="jobTitle">Должность (из вакансии)</label><input type="text" id="jobTitle" maxlength="160" autocomplete="organization-title" required></div>
+      <div class="field"><label for="jobCompany">Компания (из вакансии)</label><input type="text" id="jobCompany" maxlength="160" autocomplete="organization" required></div>
+      <div class="field"><label for="resumePdf">Резюме (PDF)</label><input type="file" id="resumePdf" accept="application/pdf,.pdf"><span class="hint" id="resumePdfHint">Можно прикрепить файл размером до 10 МБ.</span><span class="file-current" id="resumePdfCurrent"></span></div>
+      <div class="field"><label for="vacancyPdf">Вакансия (PDF)</label><input type="file" id="vacancyPdf" accept="application/pdf,.pdf"><span class="hint" id="vacancyPdfHint">Полное описание вакансии в формате PDF, до 10 МБ.</span><span class="file-current" id="vacancyPdfCurrent"></span></div>
+      <div class="field"><label for="jobStatus">Категория</label>
+        <select id="jobStatus">
+          <option value="planned">Планирую</option>
+          <option value="sent">Отклик отправлен</option>
+          <option value="interview">Интервью</option>
+          <option value="result">Результат</option>
+        </select>
+      </div>
+      <p class="field-error" id="jobError" role="alert">Укажите должность и компанию, как в описании вакансии.</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" id="cancelJob">Отмена</button>
+        <button class="btn btn-primary" type="submit" id="saveJob">Сохранить</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+<footer>
+<div class="shell">
+<div class="foot foot--simple">
+<div class="foot-brand">
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="40" height="40">Fitly</a>
+<p>Интеллектуальный помощник для анализа резюме, подготовки к собеседованию и управления поиском работы. Учебный проект стартап-интенсива.</p>
+</div>
+<nav class="foot-nav" aria-label="Разделы продукта">
+<b>Продукт</b>
+<div class="foot-links">
+<a href="analysis.html">Анализ резюме</a>
+<a href="letter.html">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html" aria-current="page">Трекер</a>
+</div>
+</nav>
+</div>
+</div>
+</footer>
+<script src="js/common.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/custom-select.js"></script>
+<script src="js/tracker.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Анализ резюме — Fitly</title>
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="header">
+<div class="shell navbar">
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="56" height="56">Fitly</a>
+<nav class="nav" id="nav" aria-label="Основная навигация">
+<a href="index.html">Главная</a>
+<a href="analysis.html" aria-current="page">Анализ резюме</a>
+<a href="letter.html">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html">Трекер</a>
+<a href="dashboard.html">Кабинет</a>
+</nav>
+<div class="nav-cta"><a class="btn btn-primary btn-sm" href="analysis.html">Начать анализ</a></div>
+<button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+</header>
+<main id="main">
+<div class="page-head"><div class="shell">
+<h1>Анализ соответствия вакансии</h1>
+<p>Вставьте текст или загрузите PDF резюме и вакансии. Сервис выделит требования и найдёт подтверждения в вашем опыте.</p>
+</div></div>
+<div class="shell work">
+<aside class="aside" aria-label="Этапы анализа">
+<div class="aside-box">
+<p class="aside-title">Этапы</p>
+<a class="aside-link" href="#analysisForm" aria-current="true"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8"/></svg>1. Исходные данные</a>
+<a class="aside-link" href="#analysisResult"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>2. Матрица требований</a>
+<a class="aside-link" href="#analysisRecs"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14"/><path d="m7 16 8-8 2 2-8 8H7z"/></svg>3. Рекомендации</a>
+</div>
+<p class="aside-note">Статус «не подтверждено» означает только отсутствие информации в резюме, а не отсутствие навыка у кандидата.</p>
+</aside>
+<div>
+<div class="panel" id="analysisForm">
+<div class="panel-head">
+<div><h2>Исходные данные</h2><p>Вставьте текст вручную или загрузите PDF-документы. Текст будет извлечён автоматически; исходные PDF прикрепятся к карточке вакансии в трекере.</p></div>
+<button class="btn btn-ghost btn-sm" id="exampleBtn" type="button">Заполнить примером</button>
+</div>
+<div class="fields fields-aligned">
+<div class="field">
+<label for="resumeText">Текст резюме</label>
+<span class="hint" id="resumeHint">Опыт, проекты, образование и навыки. Минимум 80 символов.</span>
+<textarea id="resumeText" aria-describedby="resumeHint resumeCount" required></textarea>
+<p class="counter" id="resumeCount">0 символов</p>
+<p class="field-error" id="resumeError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте текст резюме не менее 80 символов или загрузите PDF с текстовым содержимым.</p>
+</div>
+<div class="field">
+<label for="vacancyText">Текст вакансии</label>
+<span class="hint" id="vacancyHint">Полное описание вакансии. Лучше вставить раздел с требованиями или списком навыков.</span>
+<textarea id="vacancyText" aria-describedby="vacancyHint vacancyCount" required></textarea>
+<p class="counter" id="vacancyCount">0 символов</p>
+<p class="field-error" id="vacancyError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте описание вакансии не менее 80 символов или загрузите PDF с текстовым содержимым.</p>
+</div>
+</div>
+<div class="analysis-file-fields" aria-label="Загрузка PDF-документов">
+<div class="field">
+<label for="resumePdf">Загрузить резюме (PDF)</label>
+<input type="file" id="resumePdf" accept=".pdf,application/pdf" aria-describedby="resumePdfHint resumePdfName">
+<span class="hint" id="resumePdfHint">До 10 МБ. Для автоматического извлечения текста нужен PDF с текстовым слоем.</span>
+<span class="file-current" id="resumePdfName" aria-live="polite">Файл не выбран</span>
+</div>
+<div class="field">
+<label for="vacancyPdf">Загрузить вакансию (PDF)</label>
+<input type="file" id="vacancyPdf" accept=".pdf,application/pdf" aria-describedby="vacancyPdfHint vacancyPdfName">
+<span class="hint" id="vacancyPdfHint">До 10 МБ. Можно загрузить полное описание вакансии.</span>
+<span class="file-current" id="vacancyPdfName" aria-live="polite">Файл не выбран</span>
+</div>
+</div>
+<p class="hint resume-disclaimer">Сервис не добавляет в резюме навыки, которых нет в исходном тексте. Все формулировки нужно проверить перед отправкой работодателю.</p>
+<div class="form-actions">
+<button class="btn btn-ghost" id="resetBtn" type="button">Очистить поля</button>
+<button class="btn btn-primary" id="analyzeBtn" type="button">Проанализировать резюме</button>
+</div>
+<p class="status" id="analysisStatus" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="analysisStatusText">Извлекаем требования и ищем подтверждения…</span></p>
+<p class="field-error analysis-error" id="analysisError" role="alert"></p>
+</div>
+<div class="panel" id="analysisResult" hidden>
+<div class="panel-head">
+<div><h2>Матрица требований</h2><p id="analysisSummaryLine">Результат будет сформирован по тексту вакансии.</p></div>
+<button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Сохранить отчёт</button>
+</div>
+<div class="result-top">
+<div class="score-box">
+<span class="label">Соответствие</span>
+<div class="score"><span id="analysisScore">—</span><small>/100</small></div>
+<p id="analysisScoreMethod">Расчёт появится после анализа вакансии и резюме.</p>
+</div>
+<div class="meters analysis-matrix" id="analysisCounts" aria-live="polite" aria-label="Оценка соответствия по категориям"></div>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="sr">Соответствие извлечённых требований вакансии данным резюме</caption>
+<thead><tr><th scope="col">Требование из вакансии</th><th scope="col">Статус</th><th scope="col">Подтверждение в резюме</th></tr></thead>
+<tbody id="requirementRows"></tbody>
+</table>
+</div>
+<p class="hint" id="analysisNotice"></p>
+</div>
+<div class="panel" id="analysisRecs" hidden>
+<div class="panel-head"><div><h2>Приоритетные улучшения</h2><p>Рекомендации сформированы по требованиям, которые подтверждены частично или не найдены в резюме.</p></div></div>
+<div id="recommendationList"></div>
+<div class="form-actions">
+<a class="btn btn-ghost" href="letter.html">Создать письмо</a>
+<a class="btn btn-primary" href="tracker.html">Сохранить в трекер</a>
+</div>
+</div>
+</div>
+</div>
+</main>
+<footer>
+<div class="shell">
+<div class="foot foot--simple">
+<div class="foot-brand">
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="40" height="40">Fitly</a>
+<p>Интеллектуальный помощник для анализа резюме, подготовки к собеседованию и управления поиском работы. Учебный проект стартап-интенсива.</p>
+</div>
+<nav class="foot-nav" aria-label="Разделы продукта">
+<b>Продукт</b>
+<div class="foot-links">
+<a href="analysis.html" aria-current="page">Анализ резюме</a>
+<a href="letter.html">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html">Трекер</a>
+</div>
+</nav>
+</div>
+</div>
+</footer>
+<script src="js/common.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/analysis.js"></script>
+</body>
+</html>

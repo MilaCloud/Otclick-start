@@ -1,0 +1,31 @@
+"""Тренажёр интервью."""
+from ... import config
+from ..request import HttpError
+
+
+def get_session(handler, session_id):
+    try:
+        info = handler.context.interview_sessions.get_session_info(session_id, user_id=handler.user_id)
+    except ValueError as exc:
+        raise HttpError(404, str(exc)) from exc
+    handler.send_json(info)
+
+
+def start(handler):
+    data = handler.read_json_object()
+    requirements = data.get("requirements", [])
+    if not isinstance(requirements, list) or not requirements:
+        raise HttpError(422, "Нет требований для тренировки. Сначала выполните анализ вакансии.")
+    handler.send_json(handler.context.interview_sessions.start_session(requirements, user_id=handler.user_id))
+
+
+def answer(handler):
+    data = handler.read_json_object()
+    session_id = str(data.get("session_id", ""))
+    text = str(data.get("answer", ""))
+    skip = bool(data.get("skip", False))
+    if not skip and len(text.strip()) < config.MIN_ANSWER_LENGTH:
+        raise HttpError(400, "Ответ должен содержать не менее 30 символов. Можно пропустить вопрос.")
+    handler.send_json(handler.context.interview_sessions.submit_answer(
+        session_id, text, skip=skip, user_id=handler.user_id
+    ))

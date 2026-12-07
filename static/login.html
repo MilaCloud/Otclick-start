@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вход — Fitly</title>
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/animations.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+<header class="header">
+<div class="shell navbar">
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="56" height="56">Fitly</a>
+<nav class="nav" id="nav" aria-label="Основная навигация">
+<a href="index.html">Главная</a>
+<a href="analysis.html">Анализ резюме</a>
+<a href="letter.html">Письмо</a>
+<a href="interview.html">Тренажёр</a>
+<a href="tracker.html">Трекер</a>
+<a href="dashboard.html">Кабинет</a>
+</nav>
+<button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Открыть меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+</header>
+<main id="main">
+<div class="shell">
+<div class="auth-wrap">
+<div class="panel">
+<div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
+<button class="auth-tab" id="tabLogin" type="button" role="tab" aria-selected="true">Вход</button>
+<button class="auth-tab" id="tabRegister" type="button" role="tab" aria-selected="false">Регистрация</button>
+</div>
+<form class="auth-form" id="authForm" novalidate>
+<div class="field" id="nameField" hidden>
+<label for="authName">Имя</label>
+<input type="text" id="authName" autocomplete="name" maxlength="80">
+</div>
+<div class="field">
+<label for="authEmail">Email</label>
+<input type="email" id="authEmail" autocomplete="email" required maxlength="254">
+</div>
+<div class="field">
+<label for="authPassword">Пароль</label>
+<input type="password" id="authPassword" autocomplete="current-password" required minlength="8" maxlength="128" aria-describedby="passwordHint">
+<span class="hint" id="passwordHint" hidden>Не менее 8 символов: буквы и цифры или другие символы.</span>
+</div>
+<p class="auth-message" id="authMessage" role="alert"></p>
+<button class="btn btn-primary" id="authSubmit" type="submit">Войти</button>
+</form>
+</div>
+</div>
+</div>
+</main>
+<script src="js/common.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>

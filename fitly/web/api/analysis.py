@@ -1,0 +1,82 @@
+"""Анализ резюме: JSON с текстами или multipart-форма с PDF."""
+from ... import config, database, tracker
+from ...analysis import analyze as run_analysis
+from ...documents import parse_multipart
+from ..request import HttpError
+
+
+def analyze(handler):
+    if handler.headers.get("Content-Type", "").lower().startswith("multipart/form-data"):
+        _analyze_upload(handler)
+        return
+    data = handler.read_json_object()
+    complete_analysis(handler, str(data.get("resume", "")), str(data.get("vacancy", "")))
+
+
+def complete_analysis(handler, resume, vacancy, uploaded_documents=None):
+    """Запускает анализ, сохраняет результат и прикрепляет загруженные PDF к карточке."""
+    uploaded_documents = uploaded_documents or {}
+    database_file = handler.context.database_file
+    if len(str(resume or "").strip()) < config.MIN_TEXT_LENGTH:
+        raise HttpError(400, "Резюме должно содержать не менее 80 символов. Проверьте текст или загрузите PDF с текстовым слоем.")
+    if len(str(vacancy or "").strip()) < config.MIN_TEXT_LENGTH:
+        raise HttpError(400, "Описание вакансии должно содержать не менее 80 символов. Проверьте текст или загрузите PDF с текстовым слоем.")
+
+    result = run_analysis(resume, vacancy)
+    if result.get("error"):
+        handler.send_json(result, 422)
+        return
+
+    # Анализ и карточка создаются одной транзакцией: нельзя получить сохранённый
+    # анализ без вакансии в трекере или карточку без связанного анализа.
+    job_title, job_company = tracker.tracker_fields_from_vacancy(vacancy)
+    saved, job = database.save_analysis_with_job(
+        resume, vacancy, result, job_title, job_company, "planned", database_file,
+        user_id=handler.user_id,
+    )
+    result["history_id"] = saved["id"]
+    result["saved_at"] = saved["created_at"]
+
+    # Если анализ запускался из PDF, исходные документы сохраняются в карточке трекера.
+    for document_type, item in uploaded_documents.items():
+        database.save_job_document(
+            job["id"], document_type, item["file_name"], item["file_data"],
+            item.get("extracted_text", ""), database_file
+        )
+    result["tracker_job"] = tracker.get_job(job["id"], database_file, handler.user_id) or job
+    result["tracker_job"]["has_analysis"] = True
+    handler.send_json(result)
+
+
+def _analyze_upload(handler):
+    """Принимает текст и/или два PDF, извлекает текст и запускает анализ."""
+    try:
+        raw_body = handler.read_body(
+            config.MAX_MULTIPART_SIZE,
+            "Размер формы превышает допустимый лимит (до 10 МБ на PDF).",
+            size_status=413,
+        )
+        fields, documents = parse_multipart(
+            handler.headers.get("Content-Type", ""), raw_body, text_fields=("resume", "vacancy")
+        )
+
+        texts = {}
+        for kind, label in (("resume", "резюме"), ("vacancy", "вакансии")):
+            text = fields.get(kind, "")
+            # Текст из textarea важнее файла, если пользователь уже заполнил его вручную.
+            if len(text.strip()) < config.MIN_TEXT_LENGTH and kind in documents:
+                text = documents[kind].get("extracted_text", "")
+                if not text.strip():
+                    raise HttpError(400, (
+                        "Не удалось извлечь текст из PDF %s. Возможно, это скан без текстового слоя. "
+                        "Вставьте текст вручную или загрузите PDF с распознаваемым текстом." % label
+                    ))
+            texts[kind] = text
+
+        complete_analysis(handler, texts["resume"], texts["vacancy"], documents)
+    except HttpError:
+        raise
+    except ValueError as exc:
+        raise HttpError(400, str(exc) or "Некорректная форма загрузки.") from exc
+    except Exception as exc:
+        raise HttpError(500, "Не удалось прочитать PDF или выполнить анализ. Проверьте файлы и повторите попытку.") from exc

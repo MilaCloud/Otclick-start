@@ -5,8 +5,8 @@ import tempfile
 import time
 import unittest
 
-import database
-from interview import InterviewSessionManager
+from fitly import database
+from fitly.interview import InterviewSessionManager
 
 
 class DatabaseTests(unittest.TestCase):

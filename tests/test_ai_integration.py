@@ -1,14 +1,14 @@
 import unittest
 from unittest.mock import patch
 
-import app
-from interview import InterviewSessionManager
+from fitly import analysis
+from fitly.interview import InterviewSessionManager
 
 
 class VacancyAnalysisAITests(unittest.TestCase):
-    @patch("app.api_client.is_configured", return_value=True)
-    @patch("app.api_client.model_name", return_value="test-model")
-    @patch("app.api_client.complete_json")
+    @patch("fitly.api_client.is_configured", return_value=True)
+    @patch("fitly.api_client.model_name", return_value="test-model")
+    @patch("fitly.api_client.complete_json")
     def test_ai_analysis_checks_source_quotes_and_resume_evidence(self, complete_json, _model, _configured):
         vacancy = (
             "Python-разработчик для продуктовой команды. Требования к кандидату:\n"
@@ -46,7 +46,7 @@ class VacancyAnalysisAITests(unittest.TestCase):
             ]
         }
 
-        result = app.analyze(resume, vacancy)
+        result = analysis.analyze(resume, vacancy)
         self.assertEqual(result["analysis_mode"], "ai")
         self.assertEqual(len(result["requirements"]), 3)
         self.assertEqual(result["requirements"][0]["status"], "covered")
@@ -55,9 +55,9 @@ class VacancyAnalysisAITests(unittest.TestCase):
         self.assertEqual(result["requirements"][2]["weight"], 0.75)
         self.assertLess(result["score"], 100)
 
-    @patch("app.api_client.is_configured", return_value=True)
-    @patch("app.api_client.model_name", return_value="test-model")
-    @patch("app.api_client.complete_json", return_value={"requirements": [{
+    @patch("fitly.api_client.is_configured", return_value=True)
+    @patch("fitly.api_client.model_name", return_value="test-model")
+    @patch("fitly.api_client.complete_json", return_value={"requirements": [{
         "text": "6+ лет общего опыта",
         "source_quote": "6+ лет общего опыта, из них 2+ года в роли lead",
         "importance": "required",
@@ -67,22 +67,22 @@ class VacancyAnalysisAITests(unittest.TestCase):
     }]})
     def test_prompt_explicitly_splits_nested_experience_requirements(self, complete_json, _model, _configured):
         vacancy = "Требования: 6+ лет общего опыта, из них 2+ года в роли lead."
-        app.analyze_with_ai("Опыт разработчика " * 20, vacancy)
+        analysis.analyze_with_ai("Опыт разработчика " * 20, vacancy)
         instructions = complete_json.call_args.args[0]
         self.assertIn("Разбивай составные требования на отдельные проверяемые пункты", instructions)
         self.assertIn("2+ года опыта в роли lead", instructions)
 
-    @patch("app.api_client.is_configured", return_value=True)
-    @patch("app.api_client.complete_json", return_value={"requirements": []})
+    @patch("fitly.api_client.is_configured", return_value=True)
+    @patch("fitly.api_client.complete_json", return_value={"requirements": []})
     def test_ai_empty_requirements_returns_error(self, _complete, _configured):
-        result = app.analyze("Опыт кандидата " * 20, "Описание компании и условий вакансии " * 5)
+        result = analysis.analyze("Опыт кандидата " * 20, "Описание компании и условий вакансии " * 5)
         self.assertIn("error", result)
         self.assertNotIn("score", result)
 
 
 class InterviewAITests(unittest.TestCase):
-    @patch("interview.api_client.is_configured", return_value=True)
-    @patch("interview.api_client.complete_json")
+    @patch("fitly.api_client.is_configured", return_value=True)
+    @patch("fitly.api_client.complete_json")
     def test_ai_generates_questions_and_evaluates_answers(self, complete_json, _configured):
         complete_json.side_effect = [
             {
@@ -116,8 +116,8 @@ class InterviewAITests(unittest.TestCase):
         self.assertEqual(response["answer_feedback"]["score"], 88)
         self.assertEqual(complete_json.call_count, 2)
 
-    @patch("interview.api_client.is_configured", return_value=True)
-    @patch("interview.api_client.complete_json", side_effect=Exception("unexpected"))
+    @patch("fitly.api_client.is_configured", return_value=True)
+    @patch("fitly.api_client.complete_json", side_effect=Exception("unexpected"))
     def test_question_generation_uses_local_fallback_on_api_error(self, _complete, _configured):
         manager = InterviewSessionManager()
         session = manager.start_session(["Python"])
@@ -127,16 +127,16 @@ class InterviewAITests(unittest.TestCase):
 
 class RoutMyConfigurationTests(unittest.TestCase):
     def test_routmy_defaults_are_selected(self):
-        import api_client
+        from fitly import api_client
         with patch.dict("os.environ", {
             "ROUTMY_API_KEY": "test-rout-key",
         }, clear=True):
             self.assertTrue(api_client.is_configured())
             self.assertEqual(api_client.model_name(), "qwen/qwen3.7-max")
 
-    @patch("api_client.urlopen")
+    @patch("fitly.api_client.urlopen")
     def test_request_targets_routmy_responses_endpoint(self, urlopen):
-        import api_client
+        from fitly import api_client
 
         class FakeResponse:
             def __enter__(self):
