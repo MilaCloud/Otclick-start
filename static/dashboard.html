@@ -32,43 +32,28 @@
 <main id="main">
 <div class="page-head"><div class="shell">
 <h1>Кабинет пользователя</h1>
-<p>Последние анализы, тренировки и активность по вакансиям в одном месте. Показатели ниже демонстрационные.</p>
+<p>Последние анализы, тренировки и активность по вакансиям в одном месте.</p>
 </div></div>
 <div class="shell work work--single">
-<div class="stats">
-<div class="stat"><span class="label">Проведено анализов</span><b>6</b></div>
-<div class="stat"><span class="label">Активные вакансии</span><b>4</b></div>
-<div class="stat"><span class="label">Среднее соответствие</span><b>76%</b></div>
+<p class="dash-notice" id="dashNotice" role="alert" hidden></p>
+<div class="stats" aria-live="polite">
+<div class="stat"><span class="label">Проведено анализов</span><b id="statAnalyses">…</b></div>
+<div class="stat"><span class="label">Активные вакансии</span><b id="statActiveJobs">…</b></div>
+<div class="stat"><span class="label">Среднее соответствие</span><b id="statAverage">…</b><span class="stat-hint" id="statAverageHint" hidden>Появится после первого анализа</span></div>
 </div>
 <div class="panel">
 <div class="panel-head">
-<div><h2>Последняя активность</h2><p>Действия по анализу и подготовке к собеседованиям.</p></div>
+<div><h2>Последняя активность</h2><p>Анализы, тренировки и изменения в трекере.</p></div>
 <a class="btn btn-ghost btn-sm" href="analysis.html">Новый анализ</a>
 </div>
-<div class="feed">
-<span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8"/></svg></span>
-<div><b>Анализ Junior Data Engineer завершён</b><br><span class="td-note">Отчёт с матрицей соответствия доступен в разделе анализа.</span></div>
-<time>Сегодня, 12:40</time>
-</div>
-<div class="feed">
-<span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span>
-<div><b>Назначено тренировочное интервью</b><br><span class="td-note">Python Intern · четыре вопроса</span></div>
-<time>Вчера, 18:10</time>
-</div>
-<div class="feed">
-<span class="feed-dot"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
-<div><b>Вакансия переведена в статус «Интервью»</b><br><span class="td-note">Образовательная платформа</span></div>
-<time>30 ноября</time>
-</div>
+<div id="activityList"><p class="dash-empty">Загружаем…</p></div>
 </div>
 <div class="panel">
 <div class="panel-head">
-<div><h2>Следующие действия</h2><p>Приоритеты на основе активных вакансий.</p></div>
+<div><h2>Следующие действия</h2><p>Подсказки на основе ваших анализов и вакансий.</p></div>
 <a class="btn btn-ghost btn-sm" href="tracker.html">Открыть трекер</a>
 </div>
-<div class="rec"><span class="rec-no">01</span><div><h4>Подготовить пример командной работы</h4><p>До интервью 5 декабря сформулируйте ответ по структуре «ситуация, задача, действия, результат».</p></div></div>
-<div class="rec"><span class="rec-no">02</span><div><h4>Уточнить описание Docker в резюме</h4><p>Добавьте фактический сценарий использования контейнеров в проекте.</p></div></div>
-<div class="rec"><span class="rec-no">03</span><div><h4>Отправить два подготовленных отклика</h4><p>Карточки находятся в колонке «Планирую» в трекере.</p></div></div>
+<div id="actionsList"><p class="dash-empty">Загружаем…</p></div>
 <div class="form-actions">
 <a class="btn btn-ghost" href="interview.html">Перейти к тренажёру</a>
 <a class="btn btn-primary" href="analysis.html">Проверить новую вакансию</a>
@@ -97,5 +82,6 @@
 </footer>
 <script src="js/common.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/dashboard.js"></script>
 </body>
 </html>

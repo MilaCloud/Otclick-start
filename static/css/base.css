@@ -468,3 +468,12 @@ a.card--forest h3{color:var(--lime)}
 .foot .foot-links a:hover,.foot .foot-links a:focus-visible{background:transparent;border:0;color:#fff;text-decoration:underline}
 .foot .foot-links a[aria-current="page"]{background:transparent;border:0;color:#fff;text-decoration:underline}
 @media(max-width:760px){.foot--simple{grid-template-columns:1fr;gap:var(--s4)}.foot-nav{justify-self:start;min-width:0}}
+
+/* Личный кабинет: пустые состояния и подсказки */
+.stat-hint{display:block;margin-top:6px;font-size:13px;opacity:.85}
+.stat b.is-empty{font-size:28px}
+.dash-empty{margin:0;padding:14px 0;font-size:14px;color:rgba(12,20,32,.7)}
+.dash-notice{margin:0 0 var(--s3);padding:12px 14px;border:1px solid #b42318;border-radius:10px;background:#fff;color:#b42318;font-size:14px}
+.rec h4 a{color:inherit}
+.letter-warnings{margin:0 0 var(--s3);padding:12px 16px 12px 32px;border:1px solid var(--risk);border-radius:var(--r);background:var(--risk-soft);color:var(--risk);font-size:14px;font-weight:600;line-height:1.5}
+.letter-warnings[hidden]{display:none}

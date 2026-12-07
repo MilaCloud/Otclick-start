@@ -7,6 +7,7 @@ var tabRegister = document.getElementById("tabRegister");
 var nameField = document.getElementById("nameField");
 var passwordHint = document.getElementById("passwordHint");
 var password = document.getElementById("authPassword");
+var passwordToggle = document.getElementById("passwordToggle");
 var submit = document.getElementById("authSubmit");
 var message = document.getElementById("authMessage");
 var mode = "login";
@@ -35,6 +36,23 @@ function showMessage(text, ok) {
   message.classList.toggle("is-ok", Boolean(ok));
 }
 
+/* Предпросмотр пароля: кнопка «глаз» переключает поле между password и text. */
+function setPasswordVisible(visible) {
+  password.type = visible ? "text" : "password";
+  passwordToggle.setAttribute("aria-pressed", visible ? "true" : "false");
+  var label = visible ? "Скрыть пароль" : "Показать пароль";
+  passwordToggle.setAttribute("aria-label", label);
+  passwordToggle.title = label;
+}
+
+passwordToggle.addEventListener("click", function () {
+  var start = password.selectionStart;
+  var end = password.selectionEnd;
+  setPasswordVisible(password.type === "password");
+  password.focus();
+  try { password.setSelectionRange(start, end); } catch (_error) { /* не все браузеры */ }
+});
+
 tabLogin.addEventListener("click", function () { setMode("login"); });
 tabRegister.addEventListener("click", function () { setMode("register"); });
 
@@ -50,6 +68,7 @@ form.addEventListener("submit", async function (event) {
   }
   if (mode === "register") payload.name = document.getElementById("authName").value.trim();
 
+  setPasswordVisible(false);  /* не оставляем пароль открытым после отправки */
   submit.disabled = true;
   try {
     var response = await fetch("/api/auth/" + mode, {

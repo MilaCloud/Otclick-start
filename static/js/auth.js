@@ -1,5 +1,5 @@
 /* Авторизация на страницах продукта:
-   1) показывает в шапке имя пользователя и кнопку «Выйти» или кнопку «Войти»;
+   1) показывает в шапке имя пользователя и одну кнопку «Выйти» или «Войти»;
    2) любой ответ API 401 (сессия истекла) ведёт на страницу входа. */
 (function () {
 "use strict";
@@ -34,13 +34,13 @@ function makeLink(text, href, className) {
 }
 
 /* Кнопка «Начать анализ» остаётся; слева от неё появляется имя и «Выйти» или «Войти».
-   В мобильном меню .nav-cta скрыт, поэтому тот же пункт добавляется в конец навигации. */
+   Кнопка одна на все ширины экрана: на мобильных css/auth.css оставляет
+   в .nav-cta только её, пряча «Начать анализ» и имя. */
 function renderUser(user) {
   var slot = document.querySelector(".nav-cta");
-  var nav = document.getElementById("nav");
+  if (!slot) return;
   var box = document.createElement("div");
   box.className = "nav-user";
-  var mobileItem;
 
   if (user) {
     var name = document.createElement("span");
@@ -51,17 +51,14 @@ function renderUser(user) {
     button.type = "button";
     button.className = "btn btn-ghost btn-sm";
     button.textContent = "Выйти";
+    button.title = "Выйти из аккаунта " + user.email;
     button.addEventListener("click", logout);
     box.appendChild(name);
     box.appendChild(button);
-    mobileItem = makeLink("Выйти (" + (user.name || user.email) + ")", "#", "nav-auth-mobile");
-    mobileItem.addEventListener("click", function (event) { event.preventDefault(); logout(); });
   } else {
     box.appendChild(makeLink("Войти", LOGIN_URL, "btn btn-ghost btn-sm"));
-    mobileItem = makeLink("Войти", LOGIN_URL, "nav-auth-mobile");
   }
-  if (slot) slot.insertBefore(box, slot.firstChild);
-  if (nav) nav.appendChild(mobileItem);
+  slot.insertBefore(box, slot.firstChild);
 }
 
 originalFetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })

@@ -20,6 +20,7 @@
   var vacancyPdfCurrent = document.getElementById("vacancyPdfCurrent");
   var errorEl = document.getElementById("jobError");
   var saveButton = document.getElementById("saveJob");
+  var deleteButton = document.getElementById("deleteJob");
   var dialogTitle = document.getElementById("jobDialogTitle");
   var editIdEl = document.getElementById("jobId");
   var notice = document.getElementById("trackerNotice");
@@ -63,7 +64,7 @@
     card.className = "job";
     card.draggable = true;
     card.dataset.jobId = job.id;
-    card.setAttribute("aria-label", job.title + ", " + job.company + ". Нажмите, чтобы открыть и отредактировать вакансию; карточку также можно перетащить в другую категорию.");
+    card.setAttribute("aria-label", job.title + ", " + job.company + ". Нажмите, чтобы открыть, отредактировать или удалить вакансию; карточку также можно перетащить в другую категорию.");
     card.tabIndex = 0;
     var dragged = false;
 
@@ -226,10 +227,13 @@
     setCurrentDocumentHint(resumePdfCurrent, Boolean(job && job.has_resume_pdf), "PDF резюме");
     setCurrentDocumentHint(vacancyPdfCurrent, Boolean(job && job.has_vacancy_pdf), "PDF вакансии");
     dialogTitle.textContent = job ? "Редактировать вакансию" : "Новая вакансия";
-    saveButton.textContent = job ? "Сохранить изменения" : "Сохранить";
+    saveButton.textContent = "Сохранить";
     errorEl.textContent = "Укажите должность и компанию, как в описании вакансии.";
     errorEl.classList.remove("is-shown");
     saveButton.disabled = false;
+    deleteButton.hidden = !job;
+    deleteButton.disabled = false;
+    deleteButton.textContent = "Удалить";
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     titleEl.focus();
@@ -278,7 +282,7 @@
       errorEl.textContent = error.message;
       errorEl.classList.add("is-shown");
       saveButton.disabled = false;
-      saveButton.textContent = editingId ? "Сохранить изменения" : "Сохранить";
+      saveButton.textContent = "Сохранить";
       return;
     }
 
@@ -290,7 +294,7 @@
       await loadJobs();
       showNotice("Вакансия сохранена, но PDF не загрузился: " + uploadError.message, "error");
       saveButton.disabled = false;
-      saveButton.textContent = editingId ? "Сохранить изменения" : "Сохранить";
+      saveButton.textContent = "Сохранить";
       return;
     }
 
@@ -299,7 +303,34 @@
     var hasSelectedDocuments = Boolean((resumePdfEl.files && resumePdfEl.files.length) || (vacancyPdfEl.files && vacancyPdfEl.files.length));
     showNotice(hasSelectedDocuments ? "Изменения сохранены, PDF-документы прикреплены к карточке." : "Изменения сохранены.", "success");
     saveButton.disabled = false;
-    saveButton.textContent = editingId ? "Сохранить изменения" : "Сохранить";
+    saveButton.textContent = "Сохранить";
+  }
+
+  async function deleteJob() {
+    var jobId = editIdEl.value;
+    var job = jobs.find(function (item) { return item.id === jobId; });
+    if (!jobId || !job) return;
+    var question = "Удалить вакансию «" + job.title + "»? Прикреплённые PDF удалятся вместе с ней. Результаты анализа останутся в истории.";
+    if (!window.confirm(question)) return;
+
+    deleteButton.disabled = true;
+    saveButton.disabled = true;
+    deleteButton.textContent = "Удаляем…";
+    try {
+      await request(API_URL + "/" + encodeURIComponent(jobId), { method: "DELETE" });
+    } catch (error) {
+      errorEl.textContent = error.message;
+      errorEl.classList.add("is-shown");
+      deleteButton.disabled = false;
+      saveButton.disabled = false;
+      deleteButton.textContent = "Удалить";
+      return;
+    }
+    jobs = jobs.filter(function (item) { return item.id !== jobId; });
+    lastFocus = document.getElementById("addJobBtn");
+    closeDialog();
+    render();
+    showNotice("Вакансия «" + job.title + "» удалена.", "success");
   }
 
   async function moveJob(jobId, nextStatus) {
@@ -341,6 +372,7 @@
     button.addEventListener("click", function () { openDialog(button.dataset.status, null); });
   });
   document.getElementById("cancelJob").addEventListener("click", closeDialog);
+  deleteButton.addEventListener("click", deleteJob);
   form.addEventListener("submit", saveJob);
   dialog.addEventListener("click", function (event) { if (event.target === dialog) closeDialog(); });
   dialog.addEventListener("cancel", function () {

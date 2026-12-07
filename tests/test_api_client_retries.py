@@ -8,6 +8,7 @@ from email.message import Message
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)
 from fitly import api_client, env
 
 

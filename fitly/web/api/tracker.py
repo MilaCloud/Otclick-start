@@ -1,4 +1,5 @@
 """Трекер вакансий: карточки, требования и PDF-документы."""
+import logging
 import re
 from urllib.parse import quote
 
@@ -6,6 +7,8 @@ from ... import config, database
 from ... import tracker as tracker_service
 from ...documents import DocumentError, parse_multipart
 from ..request import HttpError
+
+logger = logging.getLogger(__name__)
 
 JOB_NOT_FOUND = "Вакансия не найдена."
 
@@ -68,6 +71,20 @@ def update_job(handler, job_id):
     if job is None:
         raise HttpError(404, JOB_NOT_FOUND)
     handler.send_json({"job": job})
+
+
+def delete_job(handler, job_id):
+    """Удаляет свою карточку вместе с прикреплёнными PDF. Чужая карточка даёт 404."""
+    _require_own_job(handler, job_id)
+    try:
+        deleted = database.delete_job(job_id, handler.context.database_file)
+    except Exception as exc:
+        logger.exception("Не удалось удалить карточку %s", job_id)
+        raise HttpError(500, "Не удалось удалить вакансию. Повторите попытку.") from exc
+    if not deleted:
+        raise HttpError(404, JOB_NOT_FOUND)
+    logger.info("Пользователь %s удалил карточку %s", handler.user_id, job_id)
+    handler.send_json({"deleted": True, "id": job_id})
 
 
 def get_job_requirements(handler, job_id):

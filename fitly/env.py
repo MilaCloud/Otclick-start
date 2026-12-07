@@ -35,5 +35,7 @@ def load_dotenv() -> None:
         return
 
 
-
-load_dotenv()
+# FITLY_SKIP_DOTENV=1 отключает чтение .env (так делают тесты, чтобы локальные
+# настройки разработчика не влияли на результат).
+if os.environ.get("FITLY_SKIP_DOTENV") != "1":
+    load_dotenv()

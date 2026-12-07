@@ -14,6 +14,9 @@ LEGACY_TRACKER_FILE = os.path.join(PROJECT_ROOT, "data", "tracker_jobs.json")
 HOST = os.environ.get("FITLY_HOST", "127.0.0.1")
 PORT = int(os.environ.get("FITLY_PORT", "8000"))
 
+# Логирование: DEBUG, INFO, WARNING, ERROR. Запросы к серверу пишутся на уровне INFO.
+LOG_LEVEL = os.environ.get("FITLY_LOG_LEVEL", "INFO").strip().upper() or "INFO"
+
 # Лимиты входных данных.
 MAX_PDF_SIZE = 10 * 1024 * 1024
 MAX_MULTIPART_SIZE = 2 * MAX_PDF_SIZE + 128 * 1024

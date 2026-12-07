@@ -1,0 +1,182 @@
+"""Сопроводительное письмо по сохранённому анализу вакансии.
+
+Письмо опирается только на факты анализа: подтверждённые требования и цитаты
+из резюме. Без API-ключа текст собирается по шаблону, с ключом его пишет
+языковая модель; если модель недоступна, используется тот же шаблон.
+Формулировки нейтральны по роду: имя и пол пользователя неизвестны.
+"""
+import logging
+import re
+
+from . import api_client
+
+logger = logging.getLogger(__name__)
+
+TONES = ("business", "motivated")
+MAX_EVIDENCE_ITEMS = 3
+MAX_EVIDENCE_LENGTH = 220
+MAX_REQUIREMENT_LENGTH = 120
+MIN_AI_LETTER_LENGTH = 300
+MAX_AI_LETTER_LENGTH = 3000
+
+AI_INSTRUCTIONS = (
+    "Ты помогаешь кандидату написать сопроводительное письмо на русском языке. "
+    "Используй только факты из полей confirmed и partial: это цитаты из резюме кандидата. "
+    "Не придумывай опыт, проекты, цифры, компании, сроки и навыки, которых нет в цитатах. "
+    "Если mention_gap = true и gap не пуст, одной фразой честно скажи, что практического опыта "
+    "с этим требованием пока нет; не обещай того, что не подтверждено. "
+    "Тон: business — деловой и сдержанный; motivated — деловой, с короткой фразой о интересе к роли. "
+    "Пиши без канцелярита, 900–1400 символов, 3–4 абзаца, без markdown. "
+    "Если name не пуст, закончи письмо строками «С уважением,» и именем; иначе закончи фразой «С уважением.». "
+    "Верни JSON-объект вида {\"letter\": \"текст письма\"}."
+)
+
+
+def _clean(value, limit):
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:—- ")
+    return cut + "…"
+
+
+def _sentence(value):
+    text = _clean(value, MAX_EVIDENCE_LENGTH).lstrip("-—•* ").rstrip(";,:")
+    if not text:
+        return ""
+    text = text[0].upper() + text[1:]
+    return text if text[-1] in ".!?…" else text + "."
+
+
+def _weight(row):
+    try:
+        return float(row.get("weight", 1.0))
+    except (TypeError, ValueError):
+        return 1.0
+
+
+def select_facts(requirements):
+    """Выбирает до трёх сильных подтверждений и главный пробел из строк анализа."""
+    rows = [row for row in requirements or [] if isinstance(row, dict) and row.get("requirement")]
+
+    def pick(status):
+        chosen, seen = [], set()
+        for row in sorted((r for r in rows if r.get("status") == status), key=_weight, reverse=True):
+            evidence = _sentence(row.get("evidence"))
+            key = evidence.lower()
+            if not evidence or key in seen:
+                continue
+            seen.add(key)
+            chosen.append({
+                "requirement": _clean(row["requirement"], MAX_REQUIREMENT_LENGTH),
+                "evidence": evidence,
+            })
+        return chosen
+
+    confirmed = pick("covered")[:MAX_EVIDENCE_ITEMS]
+    partial = pick("partial")[:max(0, MAX_EVIDENCE_ITEMS - len(confirmed))]
+    missing = sorted((r for r in rows if r.get("status") == "missing"), key=_weight, reverse=True)
+    gap = _clean(missing[0]["requirement"], MAX_REQUIREMENT_LENGTH) if missing else ""
+    stats = {
+        status: sum(1 for row in rows if row.get("status") == status)
+        for status in ("covered", "partial", "missing")
+    }
+    return {"confirmed": confirmed, "partial": partial, "gap": gap, "stats": stats}
+
+
+def build_template_letter(title, company, facts, name="", tone="business", mention_gap=True):
+    title = _clean(title, 160) or "указанную должность"
+    company = _clean(company, 160) or "вашу компанию"
+    paragraphs = ["Здравствуйте!"]
+    if tone == "motivated":
+        paragraphs.append(
+            "Пишу по поводу вакансии «%s» в компании «%s». Задачи этой роли совпадают "
+            "с направлением, в котором я хочу развиваться." % (title, company)
+        )
+    else:
+        paragraphs.append("Направляю отклик на вакансию «%s» в компании «%s»." % (title, company))
+
+    if facts["confirmed"]:
+        lines = ["По ключевым требованиям вакансии у меня есть подтверждённый опыт:"]
+        lines += ["— " + item["evidence"] for item in facts["confirmed"]]
+        if facts["partial"]:
+            lines.append("Также есть близкий опыт:")
+            lines += ["— " + item["evidence"] for item in facts["partial"]]
+        paragraphs.append("\n".join(lines))
+    elif facts["partial"]:
+        lines = ["Из моего опыта к требованиям вакансии ближе всего:"]
+        lines += ["— " + item["evidence"] for item in facts["partial"]]
+        paragraphs.append("\n".join(lines))
+
+    if mention_gap and facts["gap"]:
+        paragraphs.append(
+            "Практического опыта с требованием «%s» у меня пока нет. Если это важно для старта, "
+            "давайте обсудим, как быстро закрыть этот пробел." % facts["gap"]
+        )
+
+    paragraphs.append("Спасибо за внимание к отклику. Если мой опыт вам интересен, я на связи и могу подробнее рассказать о проектах.")
+    name = _clean(name, 80)
+    paragraphs.append("С уважением,\n" + name if name else "С уважением.")
+    return "\n\n".join(paragraphs)
+
+
+def _ai_letter(title, company, facts, name, tone, mention_gap):
+    payload = {
+        "vacancy_title": title,
+        "company": company,
+        "name": name,
+        "tone": tone,
+        "mention_gap": bool(mention_gap and facts["gap"]),
+        "confirmed": facts["confirmed"],
+        "partial": facts["partial"],
+        "gap": facts["gap"] if mention_gap else "",
+    }
+    data = api_client.complete_json(AI_INSTRUCTIONS, payload, max_output_tokens=1500)
+    letter = str(data.get("letter") or "").strip()
+    if not MIN_AI_LETTER_LENGTH <= len(letter) <= MAX_AI_LETTER_LENGTH:
+        raise api_client.APIClientError("Модель вернула письмо неподходящей длины.")
+    return letter
+
+
+def generate_letter(job_analysis, name="", tone="business", mention_gap=True, title=None, company=None):
+    """Возвращает письмо и пояснения для интерфейса. job_analysis — из database.get_job_analysis."""
+    if tone not in TONES:
+        tone = "business"
+    job = job_analysis.get("job") or {}
+    title = _clean(title if title is not None and str(title).strip() else job.get("title"), 160)
+    company = _clean(company if company is not None and str(company).strip() else job.get("company"), 160)
+    facts = select_facts(job_analysis.get("requirements"))
+
+    warnings = []
+    if not facts["confirmed"] and not facts["partial"]:
+        warnings.append(
+            "В анализе нет подтверждённых требований, поэтому в письме нет примеров опыта. "
+            "Добавьте в резюме проекты по требованиям вакансии и повторите анализ."
+        )
+    if not str(name or "").strip():
+        warnings.append("В профиле не указано имя: подпишите письмо вручную.")
+
+    mode, notice = "template", "Письмо собрано по шаблону из подтверждённых фактов анализа."
+    letter = None
+    if api_client.is_configured():
+        try:
+            letter = _ai_letter(title, company, facts, name, tone, mention_gap)
+            mode = "ai"
+            notice = "Письмо написано языковой моделью по фактам анализа. Проверьте, что в нём нет лишних утверждений."
+        except Exception as exc:  # сеть, ключ, формат ответа: письмо всё равно нужно
+            logger.warning("Письмо через ИИ не получено, используется шаблон: %s", exc)
+            notice = "ИИ сейчас недоступен, письмо собрано по шаблону из подтверждённых фактов анализа."
+    if letter is None:
+        letter = build_template_letter(title, company, facts, name=name, tone=tone, mention_gap=mention_gap)
+
+    return {
+        "letter": letter,
+        "char_count": len(letter),
+        "mode": mode,
+        "notice": notice,
+        "warnings": warnings,
+        "job": {"id": job.get("id"), "title": title, "company": company},
+        "analysis_id": job_analysis.get("analysis_id"),
+        "analyzed_at": job_analysis.get("analyzed_at"),
+        "stats": facts["stats"],
+    }

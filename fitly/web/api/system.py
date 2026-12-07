@@ -19,3 +19,12 @@ def get_history(handler):
         ))
     except Exception as exc:
         raise HttpError(500, "Не удалось загрузить историю.") from exc
+
+
+def get_dashboard(handler):
+    try:
+        handler.send_json(database.dashboard_summary(
+            database_file=handler.context.database_file, user_id=handler.user_id
+        ))
+    except Exception as exc:
+        raise HttpError(500, "Не удалось загрузить данные кабинета.") from exc

@@ -1,5 +1,6 @@
 import unittest
 
+import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)
 from fitly import analysis, config
 from fitly.tracker import tracker_fields_from_vacancy
 from fitly.web import RequestHandler

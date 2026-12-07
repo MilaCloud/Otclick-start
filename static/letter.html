@@ -47,28 +47,37 @@
 </aside>
 <div>
 <div class="panel">
-<div class="panel-head"><div><h2>Параметры</h2><p>Данные подставляются из последнего анализа, их можно изменить.</p></div></div>
+<div class="panel-head"><div><h2>Параметры</h2><p>Выберите вакансию из трекера: письмо соберётся по её анализу. Должность и компанию можно исправить.</p></div></div>
+<div class="field">
+<label for="letterJob">Вакансия</label>
+<select id="letterJob" aria-describedby="letterJobHint">
+<option value="">Загружаем вакансии…</option>
+</select>
+<p class="hint" id="letterJobHint" aria-live="polite">Нужна вакансия, для которой уже выполнен анализ резюме.</p>
+</div>
 <div class="fields">
-<div class="field"><label for="letterRole">Должность</label><input type="text" id="letterRole" value="Junior Data Engineer"></div>
-<div class="field"><label for="letterCompany">Компания</label><input type="text" id="letterCompany" value="Технологическая компания"></div>
+<div class="field"><label for="letterRole">Должность</label><input type="text" id="letterRole" maxlength="160" autocomplete="off"></div>
+<div class="field"><label for="letterCompany">Компания</label><input type="text" id="letterCompany" maxlength="160" autocomplete="off"></div>
 <div class="field"><label for="letterTone">Тональность</label>
 <select id="letterTone"><option value="business">Деловая сдержанная</option><option value="motivated">Деловая с акцентом на мотивацию</option></select>
 </div>
-<div class="field"><label for="letterFocus">Главный аргумент</label>
-<select id="letterFocus"><option value="project">Учебный ETL-проект</option><option value="sql">Опыт работы с SQL</option><option value="team">Командная работа</option></select>
+<div class="field"><label for="letterGap">Главный пробел</label>
+<select id="letterGap"><option value="yes">Честно упомянуть</option><option value="no">Не упоминать</option></select>
 </div>
 </div>
 <div class="form-actions">
-<span class="hint" style="margin:0">Текст формируется локально по шаблону прототипа.</span>
-<button class="btn btn-primary" id="letterBtn" type="button">Сформировать письмо</button>
+<span class="hint" id="letterMode" style="margin:0">Текст собирается из подтверждённых фактов анализа.</span>
+<button class="btn btn-primary" id="letterBtn" type="button" disabled>Сформировать письмо</button>
 </div>
+<p class="field-error" id="letterError" role="alert"></p>
 </div>
 <div class="panel">
 <div class="panel-head">
 <div><h2>Результат</h2><p id="letterMeta">Письмо ещё не сформировано.</p></div>
-<button class="btn btn-ghost btn-sm" id="copyBtn" type="button">Скопировать текст</button>
+<button class="btn btn-ghost btn-sm" id="copyBtn" type="button" disabled>Скопировать текст</button>
 </div>
-<div class="letter-out" id="letterOut" role="region" aria-live="polite" aria-label="Текст письма">Нажмите «Сформировать письмо», чтобы получить черновик на основе параметров выше.</div>
+<ul class="letter-warnings" id="letterWarnings" hidden></ul>
+<div class="letter-out" id="letterOut" role="region" aria-live="polite" aria-label="Текст письма">Нажмите «Сформировать письмо», чтобы получить черновик по анализу выбранной вакансии.</div>
 </div>
 </div>
 </div>

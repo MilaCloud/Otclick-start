@@ -261,6 +261,18 @@ def get_job_owner(job_id: str, database_file: Optional[str] = None) -> Tuple[boo
     return True, row["user_id"]
 
 
+def delete_job(job_id: str, database_file: Optional[str] = None) -> bool:
+    """Удаляет карточку вакансии. PDF-документы удаляются каскадом (ON DELETE CASCADE).
+
+    Анализы остаются в истории пользователя. Их tracker_job_id не обнуляется:
+    иначе backfill_analysis_job_links при следующем запуске может привязать
+    их к другой карточке с тем же названием.
+    """
+    with _database(database_file) as connection:
+        cursor = connection.execute("DELETE FROM tracker_jobs WHERE id = ?", (job_id,))
+    return cursor.rowcount > 0
+
+
 def move_job(job_id: str, status: str, database_file: Optional[str] = None) -> Optional[Dict[str, Any]]:
     if status not in TRACKER_STATUSES:
         raise ValueError("Выбрана неизвестная категория вакансии.")
@@ -596,6 +608,150 @@ def list_history(limit: int = 25, database_file: Optional[str] = None,
             "answered_questions": len(payload.get("answers", [])) if isinstance(payload.get("answers"), list) else 0,
         })
     return {"analyses": analyses, "interviews": interviews}
+
+
+ACTIVE_TRACKER_STATUSES = ("planned", "sent", "interview")
+
+
+def _parse_json(value: Any) -> Dict[str, Any]:
+    try:
+        data = json.loads(value)
+    except (TypeError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _timestamp_to_iso(value: Any) -> Optional[str]:
+    try:
+        return datetime.fromtimestamp(float(value), timezone.utc).isoformat()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def dashboard_summary(database_file: Optional[str] = None, user_id: Optional[str] = None,
+                      activity_limit: int = 6) -> Dict[str, Any]:
+    """Показатели личного кабинета, посчитанные только по данным пользователя."""
+    activity_limit = max(1, min(int(activity_limit), 20))
+    analyses_where, analyses_params = _owner_clause(user_id, "a.user_id")
+    owner_where, owner_params = _owner_clause(user_id)
+    jobs_where, jobs_params = _owner_clause(user_id, "j.user_id")
+
+    with _database(database_file) as connection:
+        analysis_rows = connection.execute(
+            """SELECT a.id, a.created_at, a.result_json, j.title AS job_title, j.company AS job_company
+               FROM analyses a LEFT JOIN tracker_jobs j ON j.id = a.tracker_job_id
+               WHERE %s ORDER BY a.created_at DESC, a.rowid DESC""" % analyses_where,
+            analyses_params,
+        ).fetchall()
+        status_rows = connection.execute(
+            "SELECT status, COUNT(*) AS total FROM tracker_jobs WHERE %s GROUP BY status" % owner_where,
+            owner_params,
+        ).fetchall()
+        job_rows = connection.execute(
+            """SELECT j.id, j.title, j.company, j.status, j.created_at, j.updated_at
+               FROM tracker_jobs j WHERE %s ORDER BY j.updated_at DESC, j.rowid DESC""" % jobs_where,
+            jobs_params,
+        ).fetchall()
+        interview_rows = connection.execute(
+            """SELECT id, created_at, updated_at, finished, payload_json FROM interview_sessions
+               WHERE %s ORDER BY updated_at DESC LIMIT ?""" % owner_where,
+            owner_params + (activity_limit,),
+        ).fetchall()
+        finished_interviews = connection.execute(
+            "SELECT COUNT(*) FROM interview_sessions WHERE finished = 1 AND %s" % owner_where,
+            owner_params,
+        ).fetchone()[0]
+
+    scores: List[float] = []
+    activity: List[Dict[str, Any]] = []
+    latest_recommendation = None
+    for index, row in enumerate(analysis_rows):
+        result = _parse_json(row["result_json"])
+        score = result.get("score")
+        if isinstance(score, (int, float)) and not isinstance(score, bool):
+            scores.append(float(score))
+        else:
+            score = None
+        if index == 0:
+            recommendations = result.get("recommendations")
+            if isinstance(recommendations, list) and recommendations and isinstance(recommendations[0], dict):
+                latest_recommendation = recommendations[0]
+        if index < activity_limit:
+            activity.append({
+                "type": "analysis",
+                "at": row["created_at"],
+                "score": score,
+                "title": row["job_title"],
+                "company": row["job_company"],
+            })
+
+    jobs_by_status = {status: 0 for status in TRACKER_STATUSES}
+    for row in status_rows:
+        jobs_by_status[row["status"]] = int(row["total"])
+
+    for row in job_rows[:activity_limit]:
+        moved = row["updated_at"] != row["created_at"]
+        activity.append({
+            "type": "job_updated" if moved else "job_created",
+            "at": row["updated_at"] if moved else row["created_at"],
+            "title": row["title"],
+            "company": row["company"],
+            "status": row["status"],
+        })
+
+    for row in interview_rows:
+        payload = _parse_json(row["payload_json"])
+        result = payload.get("result") if isinstance(payload.get("result"), dict) else {}
+        answers = payload.get("answers") if isinstance(payload.get("answers"), list) else []
+        finished = bool(row["finished"])
+        activity.append({
+            "type": "interview_finished" if finished else "interview_started",
+            "at": _timestamp_to_iso(row["updated_at"] if finished else row["created_at"]),
+            "score": result.get("score") if finished else None,
+            "rating": result.get("rating") if finished else None,
+            "answered_questions": len(answers),
+        })
+
+    activity = [item for item in activity if item.get("at")]
+    activity.sort(key=lambda item: item["at"], reverse=True)
+    activity = activity[:activity_limit]
+
+    # Следующие действия строятся только из фактов аккаунта, без выдуманных дат и задач.
+    actions: List[Dict[str, Any]] = []
+    interview_jobs = [row for row in job_rows if row["status"] == "interview"]
+    if not analysis_rows:
+        actions.append({"kind": "first_analysis"})
+    if interview_jobs:
+        actions.append({
+            "kind": "prepare_interview",
+            "title": interview_jobs[0]["title"],
+            "company": interview_jobs[0]["company"],
+            "count": len(interview_jobs),
+        })
+    if jobs_by_status["planned"]:
+        actions.append({"kind": "send_planned", "count": jobs_by_status["planned"]})
+    if latest_recommendation:
+        actions.append({
+            "kind": "improve_resume",
+            "title": str(latest_recommendation.get("title", ""))[:200],
+            "text": str(latest_recommendation.get("text", ""))[:400],
+        })
+    if analysis_rows and not finished_interviews and not interview_jobs:
+        actions.append({"kind": "first_interview"})
+    if not job_rows:
+        actions.append({"kind": "add_job"})
+
+    return {
+        "stats": {
+            "analyses": len(analysis_rows),
+            "active_jobs": sum(jobs_by_status[status] for status in ACTIVE_TRACKER_STATUSES),
+            "average_score": round(sum(scores) / len(scores)) if scores else None,
+            "finished_interviews": int(finished_interviews),
+            "jobs_by_status": jobs_by_status,
+        },
+        "activity": activity,
+        "next_actions": actions[:3],
+    }
 
 
 class SQLiteStorage:

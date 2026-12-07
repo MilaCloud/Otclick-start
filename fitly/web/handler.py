@@ -1,5 +1,6 @@
 """Базовый HTTP-обработчик: статика, маршрутизация API и ответы в JSON."""
 import json
+import logging
 import os
 from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler
@@ -8,6 +9,8 @@ from urllib.parse import quote, unquote, urlparse
 from .. import config
 from .request import HttpError, decode_json_request
 from .routes import PROTECTED_PAGES, is_public, resolve
+
+logger = logging.getLogger(__name__)
 
 _ANONYMOUS = object()
 UNSAFE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
@@ -118,7 +121,31 @@ class RequestHandler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0 or length > max_bytes:
             raise HttpError(size_status, size_error)
+        self._body_read = True
         return self.rfile.read(length)
+
+    def _discard_unread_body(self):
+        """Дочитывает непрочитанное тело запроса перед ответом об ошибке.
+
+        Если сервер закрывает соединение с непрочитанными данными, ОС (особенно
+        Windows) сбрасывает его, и клиент получает обрыв (WinError 10053)
+        вместо понятного 401/403.
+        """
+        if getattr(self, "_body_read", True):
+            return
+        self._body_read = True
+        try:
+            remaining = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            remaining = 0
+        if remaining > config.MAX_MULTIPART_SIZE:
+            self.close_connection = True
+            return
+        while remaining > 0:
+            chunk = self.rfile.read(min(remaining, 64 * 1024))
+            if not chunk:
+                break
+            remaining -= len(chunk)
 
     def read_json_object(self, max_bytes=config.MAX_JSON_BODY,
                          size_error="Размер запроса пуст или превышает 1 МБ."):
@@ -136,6 +163,7 @@ class RequestHandler(SimpleHTTPRequestHandler):
             return False
         endpoint, args = found
         self._pending_headers = []
+        self._body_read = False
         try:
             if method in UNSAFE_METHODS and self._is_cross_site():
                 raise HttpError(403, "Запрос с чужого сайта отклонён.")
@@ -143,12 +171,17 @@ class RequestHandler(SimpleHTTPRequestHandler):
                 raise HttpError(401, "Войдите в аккаунт, чтобы продолжить.")
             endpoint(self, *args)
         except HttpError as exc:
+            self._discard_unread_body()
             self.send_json(exc.payload(), exc.status)
         except (ValueError, UnicodeDecodeError) as exc:
+            self._discard_unread_body()
             message = str(exc) if isinstance(exc, ValueError) else ""
             self.send_json({"error": message or "Некорректный JSON в запросе."}, 400)
         except Exception:
-            # Не отдаём пользователю stack trace или внутренние сведения сервера.
+            # Не отдаём пользователю stack trace или внутренние сведения сервера,
+            # но сохраняем их в лог для разбора.
+            logger.exception("Необработанная ошибка: %s %s", method, self.route)
+            self._discard_unread_body()
             self.send_json({"error": GENERIC_ERROR}, 500)
         return True
 
@@ -187,5 +220,12 @@ class RequestHandler(SimpleHTTPRequestHandler):
         if not self._dispatch("PATCH"):
             self.send_error(404)
 
+    def do_DELETE(self):
+        if not self._dispatch("DELETE"):
+            self.send_error(404)
+
     def log_message(self, format, *args):
-        print("%s - %s" % (self.address_string(), format % args))
+        logger.info("%s - %s", self.address_string(), format % args)
+
+    def log_error(self, format, *args):
+        logger.warning("%s - %s", self.address_string(), format % args)

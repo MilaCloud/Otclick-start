@@ -10,6 +10,7 @@ from urllib.request import HTTPCookieProcessor, Request, build_opener, install_o
 from urllib.error import HTTPError
 from pypdf import PdfWriter
 
+import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)
 from fitly import database
 from fitly.context import AppContext
 from fitly.interview import InterviewSessionManager
@@ -359,6 +360,44 @@ class TrackerApiTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as error:
                 urlopen(request, timeout=3)
             self.assertEqual(error.exception.code, 404)
+
+    def test_job_can_be_deleted_with_its_documents(self):
+        status, created = self.call_api("/api/tracker/jobs", "POST", {
+            "title": "Удаляемая", "company": "Example", "status": "planned"
+        })
+        self.assertEqual(status, 201)
+        job_id = created["job"]["id"]
+        connection = sqlite3.connect(self.database_file)
+        try:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute(
+                """INSERT INTO tracker_job_documents
+                   (id, job_id, document_type, file_name, mime_type, file_size, file_data, extracted_text, uploaded_at)
+                   VALUES ('d1', ?, 'resume', 'cv.pdf', 'application/pdf', 3, X'010203', '', '2026-01-01')""",
+                (job_id,),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+
+        status, payload = self.call_api("/api/tracker/jobs/" + job_id, "DELETE")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload, {"deleted": True, "id": job_id})
+
+        _status, listed = self.call_api("/api/tracker/jobs")
+        self.assertNotIn(job_id, [job["id"] for job in listed["jobs"]])
+        connection = sqlite3.connect(self.database_file)
+        try:
+            left = connection.execute(
+                "SELECT COUNT(*) FROM tracker_job_documents WHERE job_id = ?", (job_id,)
+            ).fetchone()[0]
+        finally:
+            connection.close()
+        self.assertEqual(left, 0)
+
+        status, payload = self.call_api("/api/tracker/jobs/" + job_id, "DELETE")
+        self.assertEqual(status, 404)
+        self.assertIn("не найдена", payload["error"].lower())
 
     def test_missing_job_returns_404(self):
         status, payload = self.call_api("/api/tracker/jobs/" + ("a" * 32), "PATCH", {"status": "sent"})

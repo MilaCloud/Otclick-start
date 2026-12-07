@@ -572,9 +572,13 @@ class InterviewSessionManager:
 
 
 if __name__ == "__main__":
+    import logging
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    demo_logger = logging.getLogger("fitly.interview.demo")
     demo_requirements = ["Python", "SQL и PostgreSQL", "Docker", "Командная разработка"]
     demo_manager = InterviewSessionManager()
     session = demo_manager.start_session(demo_requirements)
-    print("Демонстрационная сессия создана.")
-    print("Вопрос 1 из 4:", session["question"])
-    print("Подключите InterviewSessionManager к вашему серверу для интерактивной тренировки.")
+    demo_logger.info("Демонстрационная сессия создана.")
+    demo_logger.info("Вопрос 1 из 4: %s", session["question"])
+    demo_logger.info("Подключите InterviewSessionManager к вашему серверу для интерактивной тренировки.")

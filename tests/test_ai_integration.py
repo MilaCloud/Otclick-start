@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 
+import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)
 from fitly import analysis
 from fitly.interview import InterviewSessionManager
 

@@ -9,6 +9,7 @@ from http.cookiejar import CookieJar
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, Request, build_opener
 
+import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)
 from fitly import database
 from fitly.auth import AuthError, AuthService
 from fitly.auth.passwords import hash_password, verify_password
@@ -232,6 +233,25 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(client.json("/api/auth/logout", "POST", {})[0], 200)
         self.assertEqual(client.json("/api/auth/me")[0], 401)
 
+    def test_rejected_request_body_is_drained(self):
+        """401 до чтения тела не должен обрывать соединение (WinError 10053 на Windows)."""
+        import socket
+        body = b"{" + b" " * 2_000_000 + b"}"
+        host, port = self.server.server_address[:2]
+        with socket.create_connection((host, port), timeout=5) as sock:
+            sock.sendall(
+                b"POST /api/tracker/jobs HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                b"Content-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(body)
+            )
+            sock.sendall(body)
+            response = b""
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                response += chunk
+        self.assertTrue(response.startswith(b"HTTP/1.0 401"), response[:80])
+
     def test_cross_site_post_is_rejected(self):
         status, _ = self.alice.json("/api/tracker/jobs", "POST", {"title": "X", "company": "Y"},
                                     headers={"Origin": "https://evil.example"})
@@ -256,6 +276,14 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(self.bob.request("/api/tracker/jobs/%s/documents/resume" % job_id)[0], 404)
         self.assertEqual(self.alice.json("/api/tracker/jobs/" + job_id, "PATCH", {"status": "sent"})[0], 200)
 
+        # Удалить можно только свою карточку.
+        self.assertEqual(self.bob.json("/api/tracker/jobs/" + job_id, "DELETE")[0], 404)
+        alice_jobs = self.alice.json("/api/tracker/jobs")[1]["jobs"]
+        self.assertIn(job_id, [job["id"] for job in alice_jobs])
+        self.assertEqual(self.alice.json("/api/tracker/jobs/" + job_id, "DELETE")[0], 200)
+        alice_jobs = self.alice.json("/api/tracker/jobs")[1]["jobs"]
+        self.assertNotIn(job_id, [job["id"] for job in alice_jobs])
+
     def test_analysis_and_history_are_private(self):
         resume = "Python разработчик. Опыт работы с SQL, PostgreSQL, Docker и Git. Делал REST API на Flask и писал тесты."
         vacancy = "Вакансия: Backend-разработчик\nКомпания: Private Co\nТребования: Python, SQL, Docker, Git, опыт REST API."
@@ -279,6 +307,49 @@ class AuthApiTests(unittest.TestCase):
         self.assertEqual(self.bob.json("/api/interview/session/" + session_id)[0], 404)
         status, _ = self.bob.json("/api/interview/answer", "POST", {"session_id": session_id, "skip": True})
         self.assertEqual(status, 400)
+
+
+    def test_dashboard_is_empty_for_new_user(self):
+        newcomer = self.make_user("newcomer@example.com")
+        status, payload = newcomer.json("/api/dashboard")
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["stats"]["analyses"], 0)
+        self.assertEqual(payload["stats"]["active_jobs"], 0)
+        self.assertIsNone(payload["stats"]["average_score"])
+        self.assertEqual(payload["activity"], [])
+        self.assertEqual(payload["next_actions"][0]["kind"], "first_analysis")
+        self.assertEqual(Client(self.base_url).json("/api/dashboard")[0], 401)
+
+    def test_dashboard_counts_only_own_data(self):
+        owner = self.make_user("dash-owner@example.com")
+        stranger = self.make_user("dash-stranger@example.com")
+        resume = "Python разработчик. Опыт работы с SQL, PostgreSQL, Docker и Git. Делал REST API на Flask и писал тесты."
+        vacancy = "Вакансия: Backend-разработчик\nКомпания: Dash Co\nТребования: Python, SQL, Docker, Kubernetes, опыт REST API."
+        status, analysis = owner.json("/api/analyze", "POST", {"resume": resume, "vacancy": vacancy})
+        self.assertEqual(status, 200, analysis)
+        status, done = owner.json("/api/tracker/jobs", "POST", {"title": "Done", "company": "Old Co", "status": "result"})
+        self.assertEqual(status, 201, done)
+        status, upcoming = owner.json("/api/tracker/jobs", "POST", {"title": "Data Engineer", "company": "Next Co", "status": "interview"})
+        self.assertEqual(status, 201, upcoming)
+
+        status, payload = owner.json("/api/dashboard")
+        self.assertEqual(status, 200, payload)
+        stats = payload["stats"]
+        self.assertEqual(stats["analyses"], 1)
+        # Анализ создал карточку «Планирую», плюс «Интервью»; «Результат» не активна.
+        self.assertEqual(stats["active_jobs"], 2)
+        self.assertEqual(stats["average_score"], analysis["score"])
+        self.assertEqual(stats["jobs_by_status"]["result"], 1)
+        kinds = [action["kind"] for action in payload["next_actions"]]
+        self.assertEqual(kinds[0], "prepare_interview")
+        self.assertIn("send_planned", kinds)
+        self.assertIn("analysis", [item["type"] for item in payload["activity"]])
+        self.assertLessEqual(len(payload["next_actions"]), 3)
+
+        status, other = stranger.json("/api/dashboard")
+        self.assertEqual(status, 200)
+        self.assertEqual((other["stats"]["analyses"], other["stats"]["active_jobs"]), (0, 0))
+        self.assertEqual(other["activity"], [])
 
 
 if __name__ == "__main__":

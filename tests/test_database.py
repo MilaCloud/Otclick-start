@@ -5,6 +5,7 @@ import tempfile
 import time
 import unittest
 
+import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)
 from fitly import database
 from fitly.interview import InterviewSessionManager
 

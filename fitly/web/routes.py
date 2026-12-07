@@ -5,7 +5,7 @@
 """
 import re
 
-from .api import analysis, auth, interview, system, tracker
+from .api import analysis, auth, interview, letter, system, tracker
 
 HEX_ID = r"([a-fA-F0-9]{32})"
 
@@ -14,6 +14,7 @@ ROUTES = {
         (r"/api/status", system.get_status),
         (r"/api/auth/me", auth.me),
         (r"/api/history", system.get_history),
+        (r"/api/dashboard", system.get_dashboard),
         (r"/api/tracker/jobs", tracker.list_jobs),
         (r"/api/tracker/jobs/%s/requirements" % HEX_ID, tracker.get_job_requirements),
         (r"/api/tracker/jobs/%s/documents/(resume|vacancy)" % HEX_ID, tracker.download_document),
@@ -29,9 +30,13 @@ ROUTES = {
         (r"/api/tracker/jobs/%s/documents" % HEX_ID, tracker.upload_documents),
         (r"/api/interview/start", interview.start),
         (r"/api/interview/answer", interview.answer),
+        (r"/api/letter", letter.create),
     ],
     "PATCH": [
         (r"/api/tracker/jobs/%s" % HEX_ID, tracker.update_job),
+    ],
+    "DELETE": [
+        (r"/api/tracker/jobs/%s" % HEX_ID, tracker.delete_job),
     ],
 }
 

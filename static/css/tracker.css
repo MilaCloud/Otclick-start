@@ -21,9 +21,12 @@
 .col-add{margin-top:8px;min-height:40px;font-size:12px;border:1px dashed rgba(12,20,32,.35);border-radius:6px;background:rgba(255,255,255,.25)}
 .col-add:hover{background:rgba(255,255,255,.58)}
 .dialog-in h2{font-size:24px}
-.dialog-grid{display:grid;gap:14px}
+.dialog-grid{display:grid;gap:12px}
 .dialog-grid .field label{display:block;margin-bottom:6px;font-size:14px;font-weight:600}
 .dialog-grid .form-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.dialog-grid .form-actions .btn-danger{margin-right:auto;background:#fff;color:#A32B20;border-color:#A32B20}
+.dialog-grid .form-actions .btn-danger:hover{background:#FAEAE8}
+.dialog-grid .form-actions .btn-danger[hidden]{display:none}
 #jobError{display:none;margin:0;color:#A32B20;font-size:13px}
 #jobError.is-shown{display:block}
 @media(max-width:1024px){.board{grid-template-columns:repeat(4,minmax(240px,1fr))}}
