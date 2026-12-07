@@ -31,7 +31,7 @@
 <main id="main">
 <div class="page-head"><div class="shell">
 <h1>Тренировка собеседования</h1>
-<p>Вопросы построены на требованиях вакансии и пробелах, найденных при анализе резюме.</p>
+<p>Выберите желаемую вакансию — вопросы будут основаны на её требованиях и результатах анализа резюме.</p>
 </div></div>
 <div class="shell work">
 <aside class="aside" aria-label="План сессии">
@@ -45,9 +45,26 @@
 <p class="aside-note">В сессии четыре неповторяющихся вопроса. После четвёртого ответа появится итоговая оценка.</p>
 </aside>
 <div class="interview">
-<section class="panel" id="questionPanel" aria-label="Текущий вопрос">
+<section class="panel" id="interviewSetup" aria-labelledby="interviewSetupTitle">
+<p class="q-no">Подготовка к собеседованию</p>
+<h2 class="q-text" id="interviewSetupTitle">Выберите желаемую вакансию</h2>
+<p class="hint">Вопросы будут составлены по требованиям из анализа именно этой вакансии, сохранённого в трекере.</p>
+<div class="field">
+<label for="interviewJobSelect">Желаемая вакансия</label>
+<select id="interviewJobSelect" aria-describedby="interviewJobHint">
+<option value="">Загружаем вакансии…</option>
+</select>
+<p class="hint" id="interviewJobHint" aria-live="polite">Выберите вакансию, для которой уже выполнен анализ резюме.</p>
+</div>
+<div class="form-actions">
+<a class="btn btn-ghost" href="tracker.html">Открыть трекер</a>
+<button class="btn btn-primary" id="startInterviewBtn" type="button" disabled>Начать интервью</button>
+</div>
+<p class="field-error" id="setupError" role="alert" hidden></p>
+</section>
+<section class="panel" id="questionPanel" aria-label="Текущий вопрос" hidden>
 <p class="q-no" id="qNo">Подготавливаем тренировку</p>
-<h2 class="q-text" id="qText">Загружаем требования из последнего анализа…</h2>
+<h2 class="q-text" id="qText">Выберите вакансию, чтобы подготовить вопросы.</h2>
 <div class="field">
 <label for="answerText">Ваш ответ</label>
 <span class="hint" id="answerHint">Опишите контекст, свою задачу, конкретные действия и результат.</span>
@@ -84,7 +101,7 @@
 <button class="btn btn-ghost" id="restartBtn" type="button">Новая тренировка</button>
 </div>
 </section>
-<aside class="panel" id="timerPanel" aria-label="Таймер и подсказки">
+<aside class="panel" id="timerPanel" aria-label="Таймер и подсказки" hidden>
 <span class="label">Время на ответ</span>
 <p class="timer" id="timer">02:00</p>
 <button class="btn btn-ghost btn-sm" id="timerBtn" type="button">Запустить таймер</button>

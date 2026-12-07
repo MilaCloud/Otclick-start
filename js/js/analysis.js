@@ -16,7 +16,11 @@ var requestVersion = 0;
 var interviewContextKey = "fitly_interview_requirements";
 
 function clearInterviewContext() {
-    try { sessionStorage.removeItem(interviewContextKey); } catch (error) {}
+    try {
+        sessionStorage.removeItem(interviewContextKey);
+        sessionStorage.removeItem("fitly_interview_session_id");
+        sessionStorage.removeItem("fitly_interview_job_id");
+    } catch (error) {}
 }
 
 [resume, vacancy].forEach(function (field) {
@@ -63,23 +67,62 @@ function statusLabel(value) {
     return { text: "Не подтверждено", className: "no" };
 }
 
-function renderCounts(summary) {
+function categoryForRequirement(requirement) {
+    var text = String(requirement || "").toLowerCase().replace(/ё/g, "е");
+    if (/образован|университет|вуз|бакалавр|магистр|диплом|degree|bachelor|master|ph\.?d|education|college|university/.test(text)) {
+        return "education";
+    }
+    if (/команд|teamwork|team work|collaborat|communicat|коммуникац|взаимодейств|soft skills?|межфункциональ|stakeholder|переговор|презентац/.test(text)) {
+        return "teamwork";
+    }
+    if (/\b(git|docker|kubernetes|linux|jira|confluence|figma|postman|excel|tableau|airflow|jenkins|terraform|aws|azure|gcp)\b|power\s*bi|инструмент|средств\w* разработ|систем\w* контроля верси|платформ\w*/.test(text)) {
+        return "tools";
+    }
+    return "technical";
+}
+
+function renderMatrix(requirements) {
     var target = document.getElementById("analysisCounts");
     var items = [
-        { label: "Закрыто", key: "covered" },
-        { label: "Частично", key: "partial" },
-        { label: "Не подтверждено", key: "missing" }
+        { key: "technical", label: "Технические навыки", weight: 0, points: 0 },
+        { key: "tools", label: "Инструменты", weight: 0, points: 0 },
+        { key: "teamwork", label: "Командная работа", weight: 0, points: 0 },
+        { key: "education", label: "Образование", weight: 0, points: 0 }
     ];
+    var byKey = {};
+    items.forEach(function (item) { byKey[item.key] = item; });
+
+    (Array.isArray(requirements) ? requirements : []).forEach(function (requirement) {
+        var category = byKey[categoryForRequirement(requirement.requirement)];
+        if (!category) return;
+        var weight = Number(requirement.weight);
+        if (!Number.isFinite(weight) || weight <= 0) weight = 1;
+        var coverage = requirement.status === "covered" ? 1 : (requirement.status === "partial" ? 0.5 : 0);
+        category.weight += weight;
+        category.points += coverage * weight;
+    });
+
     items.forEach(function (item) {
-        var count = Number(summary[item.key] || 0);
+        var hasRequirements = item.weight > 0;
+        var score = hasRequirements ? Math.round(item.points / item.weight * 100) : null;
         var meter = make("div", "meter");
-        meter.appendChild(make("span", "", item.label));
+        meter.appendChild(make("span", "meter-label", item.label));
+
         var track = make("div", "meter-track");
+        track.setAttribute("role", "progressbar");
+        track.setAttribute("aria-label", item.label);
+        track.setAttribute("aria-valuemin", "0");
+        track.setAttribute("aria-valuemax", "100");
+        track.setAttribute("aria-valuenow", String(score === null ? 0 : score));
+        if (score === null) track.setAttribute("aria-valuetext", "В вакансии нет требований этой категории");
+
         var fill = make("div", "meter-fill");
-        fill.style.setProperty("--w", (summary.total ? count / summary.total * 100 : 0) + "%");
+        fill.style.setProperty("--w", (score === null ? 0 : score) + "%");
         track.appendChild(fill);
         meter.appendChild(track);
-        meter.appendChild(make("b", "", String(count)));
+
+        var value = make("b", "meter-value", score === null ? "—" : String(score));
+        meter.appendChild(value);
         target.appendChild(meter);
     });
 }
@@ -128,8 +171,12 @@ function renderResult(data) {
     document.getElementById("analysisSummaryLine").textContent =
         "Из вакансии извлечено требований: " + data.summary.total + ". Оценка рассчитана по найденным подтверждениям в резюме.";
     document.getElementById("analysisScoreMethod").textContent = data.score_method || "Баллы рассчитываются на основании статуса каждого требования.";
-    document.getElementById("analysisNotice").textContent = data.notice || "";
-    renderCounts(data.summary);
+    var saveNotice = data.history_id ? "Результат сохранён в базе данных." : "";
+    var trackerNotice = data.tracker_job
+        ? "Вакансия «" + data.tracker_job.title + "» автоматически добавлена в трекер в категорию «Планирую»."
+        : "";
+    document.getElementById("analysisNotice").textContent = [data.notice || "", saveNotice, trackerNotice].filter(Boolean).join(" ");
+    renderMatrix(data.requirements);
     renderRequirements(data.requirements);
     renderRecommendations(data.recommendations || []);
 
@@ -201,6 +248,9 @@ analyzeBtn.addEventListener("click", async function () {
         }
         try {
             sessionStorage.setItem(interviewContextKey, JSON.stringify(data.requirements));
+            if (data.tracker_job && data.tracker_job.id) {
+                sessionStorage.setItem("fitly_interview_job_id", data.tracker_job.id);
+            }
         } catch (storageError) {
             // Если хранилище недоступно, тренажёр попросит выполнить анализ ещё раз.
         }

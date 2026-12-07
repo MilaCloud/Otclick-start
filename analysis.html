@@ -31,7 +31,7 @@
 <main id="main">
 <div class="page-head"><div class="shell">
 <h1>Анализ соответствия вакансии</h1>
-<p>Добавьте резюме и текст вакансии. Сервис выделит требования и найдёт подтверждения в вашем опыте.</p>
+<p>Вставьте текст или загрузите PDF резюме и вакансии. Сервис выделит требования и найдёт подтверждения в вашем опыте.</p>
 </div></div>
 <div class="shell work">
 <aside class="aside" aria-label="Этапы анализа">
@@ -46,7 +46,7 @@
 <div>
 <div class="panel" id="analysisForm">
 <div class="panel-head">
-<div><h2>Исходные данные</h2><p>Вставьте текст резюме и вакансии. Требования извлекаются из вакансии, а поиск подтверждений выполняется по каждому пункту отдельно.</p></div>
+<div><h2>Исходные данные</h2><p>Вставьте текст вручную или загрузите PDF-документы. Текст будет извлечён автоматически; исходные PDF прикрепятся к карточке вакансии в трекере.</p></div>
 <button class="btn btn-ghost btn-sm" id="exampleBtn" type="button">Заполнить примером</button>
 </div>
 <div class="fields fields-aligned">
@@ -55,20 +55,31 @@
 <span class="hint" id="resumeHint">Опыт, проекты, образование и навыки. Минимум 80 символов.</span>
 <textarea id="resumeText" aria-describedby="resumeHint resumeCount" required></textarea>
 <p class="counter" id="resumeCount">0 символов</p>
-<p class="field-error" id="resumeError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте текст резюме, не менее 80 символов.</p>
+<p class="field-error" id="resumeError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте текст резюме не менее 80 символов или загрузите PDF с текстовым содержимым.</p>
 </div>
 <div class="field">
 <label for="vacancyText">Текст вакансии</label>
 <span class="hint" id="vacancyHint">Полное описание вакансии. Лучше вставить раздел с требованиями или списком навыков.</span>
 <textarea id="vacancyText" aria-describedby="vacancyHint vacancyCount" required></textarea>
 <p class="counter" id="vacancyCount">0 символов</p>
-<p class="field-error" id="vacancyError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте описание вакансии, не менее 80 символов.</p>
+<p class="field-error" id="vacancyError"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Добавьте описание вакансии не менее 80 символов или загрузите PDF с текстовым содержимым.</p>
 </div>
 </div>
-<div class="callout">
-<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-<span>Сервис не добавляет в резюме навыки, которых нет в исходном тексте. Все формулировки нужно проверить перед отправкой работодателю.</span>
+<div class="analysis-file-fields" aria-label="Загрузка PDF-документов">
+<div class="field">
+<label for="resumePdf">Загрузить резюме (PDF)</label>
+<input type="file" id="resumePdf" accept=".pdf,application/pdf" aria-describedby="resumePdfHint resumePdfName">
+<span class="hint" id="resumePdfHint">До 10 МБ. Для автоматического извлечения текста нужен PDF с текстовым слоем.</span>
+<span class="file-current" id="resumePdfName" aria-live="polite">Файл не выбран</span>
 </div>
+<div class="field">
+<label for="vacancyPdf">Загрузить вакансию (PDF)</label>
+<input type="file" id="vacancyPdf" accept=".pdf,application/pdf" aria-describedby="vacancyPdfHint vacancyPdfName">
+<span class="hint" id="vacancyPdfHint">До 10 МБ. Можно загрузить полное описание вакансии.</span>
+<span class="file-current" id="vacancyPdfName" aria-live="polite">Файл не выбран</span>
+</div>
+</div>
+<p class="hint resume-disclaimer">Сервис не добавляет в резюме навыки, которых нет в исходном тексте. Все формулировки нужно проверить перед отправкой работодателю.</p>
 <div class="form-actions">
 <button class="btn btn-ghost" id="resetBtn" type="button">Очистить поля</button>
 <button class="btn btn-primary" id="analyzeBtn" type="button">Проанализировать резюме</button>
@@ -87,7 +98,7 @@
 <div class="score"><span id="analysisScore">—</span><small>/100</small></div>
 <p id="analysisScoreMethod">Расчёт появится после анализа вакансии и резюме.</p>
 </div>
-<div class="meters" id="analysisCounts" aria-live="polite"></div>
+<div class="meters analysis-matrix" id="analysisCounts" aria-live="polite" aria-label="Оценка соответствия по категориям"></div>
 </div>
 <div class="table-scroll">
 <table>

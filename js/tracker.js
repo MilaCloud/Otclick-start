@@ -14,21 +14,27 @@
   var titleEl = document.getElementById("jobTitle");
   var companyEl = document.getElementById("jobCompany");
   var statusEl = document.getElementById("jobStatus");
+  var resumePdfEl = document.getElementById("resumePdf");
+  var vacancyPdfEl = document.getElementById("vacancyPdf");
+  var resumePdfCurrent = document.getElementById("resumePdfCurrent");
+  var vacancyPdfCurrent = document.getElementById("vacancyPdfCurrent");
   var errorEl = document.getElementById("jobError");
   var saveButton = document.getElementById("saveJob");
+  var dialogTitle = document.getElementById("jobDialogTitle");
+  var editIdEl = document.getElementById("jobId");
   var notice = document.getElementById("trackerNotice");
   var lastFocus = null;
   var draggedJobId = null;
 
-  // Информационные и «успешные» сообщения не показываем; видны только ошибки.
   function showNotice(message, kind) {
-    if (kind !== "error") {
+    if (!message) {
       notice.textContent = "";
       notice.hidden = true;
+      notice.className = "tracker-notice";
       return;
     }
     notice.textContent = message;
-    notice.className = "tracker-notice is-error";
+    notice.className = "tracker-notice is-" + (kind || "success");
     notice.hidden = false;
   }
 
@@ -52,37 +58,14 @@
     return new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
   }
 
-  function createMoveSelect(job) {
-    var label = document.createElement("label");
-    label.className = "job-move-label";
-    var select = document.createElement("select");
-    select.className = "job-move-select";
-    select.setAttribute("aria-label", "Переместить вакансию «" + job.title + "» в другую категорию");
-    var placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = "Переместить в…";
-    placeholder.selected = true;
-    select.appendChild(placeholder);
-    Object.keys(STATUS_LABELS).forEach(function (status) {
-      if (status === job.status) return;
-      var option = document.createElement("option");
-      option.value = status;
-      option.textContent = STATUS_LABELS[status];
-      select.appendChild(option);
-    });
-    select.addEventListener("change", function () {
-      if (select.value) moveJob(job.id, select.value, select);
-    });
-    label.appendChild(select);
-    return label;
-  }
-
   function createJobCard(job) {
     var card = document.createElement("article");
     card.className = "job";
     card.draggable = true;
     card.dataset.jobId = job.id;
-    card.setAttribute("aria-label", job.title + ", " + job.company + ". Можно перетащить в другую категорию.");
+    card.setAttribute("aria-label", job.title + ", " + job.company + ". Нажмите, чтобы открыть и отредактировать вакансию; карточку также можно перетащить в другую категорию.");
+    card.tabIndex = 0;
+    var dragged = false;
 
     var handle = document.createElement("div");
     handle.className = "job-handle";
@@ -97,6 +80,27 @@
     company.className = "job-company";
     company.textContent = job.company;
 
+    var documents = document.createElement("div");
+    documents.className = "job-documents";
+    if (job.has_resume_pdf) {
+      var resumeLink = document.createElement("a");
+      resumeLink.className = "job-document-link";
+      resumeLink.href = API_URL + "/" + encodeURIComponent(job.id) + "/documents/resume";
+      resumeLink.target = "_blank";
+      resumeLink.rel = "noopener";
+      resumeLink.textContent = "Резюме PDF";
+      documents.appendChild(resumeLink);
+    }
+    if (job.has_vacancy_pdf) {
+      var vacancyLink = document.createElement("a");
+      vacancyLink.className = "job-document-link";
+      vacancyLink.href = API_URL + "/" + encodeURIComponent(job.id) + "/documents/vacancy";
+      vacancyLink.target = "_blank";
+      vacancyLink.rel = "noopener";
+      vacancyLink.textContent = "Вакансия PDF";
+      documents.appendChild(vacancyLink);
+    }
+
     var meta = document.createElement("div");
     meta.className = "job-meta";
     var statusText = document.createElement("span");
@@ -110,14 +114,24 @@
     card.appendChild(handle);
     card.appendChild(title);
     card.appendChild(company);
+    if (documents.children.length) card.appendChild(documents);
     card.appendChild(meta);
-    card.appendChild(createMoveSelect(job));
 
+    card.addEventListener("click", function (event) {
+      if (dragged || event.target.closest("a, button, input, select, textarea, label")) return;
+      openDialog(job.status, job);
+    });
+    card.addEventListener("keydown", function (event) {
+      if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      openDialog(job.status, job);
+    });
     card.addEventListener("dragstart", function (event) {
       if (event.target.closest("select, button, input, a")) {
         event.preventDefault();
         return;
       }
+      dragged = true;
       draggedJobId = job.id;
       card.classList.add("is-dragging");
       event.dataTransfer.effectAllowed = "move";
@@ -126,6 +140,7 @@
     card.addEventListener("dragend", function () {
       draggedJobId = null;
       card.classList.remove("is-dragging");
+      window.setTimeout(function () { dragged = false; }, 0);
       document.querySelectorAll(".col.is-over").forEach(function (column) { column.classList.remove("is-over"); });
     });
     return card;
@@ -140,7 +155,7 @@
       jobs.filter(function (job) { return job.status === status; }).forEach(function (job) {
         list.appendChild(createJobCard(job));
       });
-      count.textContent = String(list.children.length);
+      count.textContent = String(jobs.filter(function (job) { return job.status === status; }).length);
       if (!list.children.length) {
         var empty = document.createElement("p");
         empty.className = "job-empty";
@@ -151,12 +166,11 @@
   }
 
   async function loadJobs() {
-    showNotice("Загружаем вакансии…");
     try {
       var payload = await request(API_URL, { method: "GET", headers: {} });
       jobs = Array.isArray(payload.jobs) ? payload.jobs : [];
       render();
-      showNotice(jobs.length ? "Вакансии загружены. Перемещайте карточки между категориями." : "Пока нет вакансий. Добавьте первую карточку.");
+      showNotice("");
     } catch (error) {
       showNotice(error.message, "error");
       Object.keys(STATUS_LABELS).forEach(function (status) {
@@ -168,13 +182,54 @@
     }
   }
 
-  function openDialog(status) {
+  function setCurrentDocumentHint(element, isUploaded, label) {
+    element.textContent = isUploaded
+      ? label + " уже прикреплён. Выберите новый PDF, чтобы заменить его."
+      : "Документ пока не прикреплён.";
+  }
+
+  function validatePdfInput(input, label) {
+    var file = input.files && input.files[0];
+    if (!file) return null;
+    if (!file.name.toLowerCase().endsWith(".pdf")) return label + ": выберите файл с расширением .pdf.";
+    if (file.size > 10 * 1024 * 1024) return label + ": размер файла не должен превышать 10 МБ.";
+    return null;
+  }
+
+  async function uploadSelectedDocuments(jobId) {
+    var resumeFile = resumePdfEl.files && resumePdfEl.files[0];
+    var vacancyFile = vacancyPdfEl.files && vacancyPdfEl.files[0];
+    if (!resumeFile && !vacancyFile) return null;
+
+    var body = new FormData();
+    if (resumeFile) body.append("resume_pdf", resumeFile, resumeFile.name);
+    if (vacancyFile) body.append("vacancy_pdf", vacancyFile, vacancyFile.name);
+
+    var response = await fetch(API_URL + "/" + encodeURIComponent(jobId) + "/documents", {
+      method: "POST",
+      body: body,
+      cache: "no-store"
+    });
+    var payload = {};
+    try { payload = await response.json(); } catch (_error) { /* response may be empty */ }
+    if (!response.ok) throw new Error(payload.error || "Не удалось загрузить PDF-документы.");
+    return payload;
+  }
+
+  function openDialog(status, job) {
     lastFocus = document.activeElement;
     form.reset();
-    statusEl.value = status || "planned";
+    editIdEl.value = job ? job.id : "";
+    titleEl.value = job ? job.title : "";
+    companyEl.value = job ? job.company : "";
+    statusEl.value = (job && job.status) || status || "planned";
+    setCurrentDocumentHint(resumePdfCurrent, Boolean(job && job.has_resume_pdf), "PDF резюме");
+    setCurrentDocumentHint(vacancyPdfCurrent, Boolean(job && job.has_vacancy_pdf), "PDF вакансии");
+    dialogTitle.textContent = job ? "Редактировать вакансию" : "Новая вакансия";
+    saveButton.textContent = job ? "Сохранить изменения" : "Сохранить";
+    errorEl.textContent = "Укажите должность и компанию, как в описании вакансии.";
     errorEl.classList.remove("is-shown");
     saveButton.disabled = false;
-    saveButton.textContent = "Сохранить";
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     titleEl.focus();
@@ -190,49 +245,74 @@
     if (event) event.preventDefault();
     var title = titleEl.value.trim();
     var company = companyEl.value.trim();
-    if (!title || !company) {
-      errorEl.textContent = "Заполните должность и компанию.";
+    var editingId = editIdEl.value;
+    var resumePdfError = validatePdfInput(resumePdfEl, "Резюме");
+    var vacancyPdfError = validatePdfInput(vacancyPdfEl, "Вакансия");
+    var pdfError = resumePdfError || vacancyPdfError;
+    if (!title || !company || pdfError) {
+      errorEl.textContent = pdfError || "Укажите должность и компанию, как в описании вакансии.";
       errorEl.classList.add("is-shown");
-      (title ? companyEl : titleEl).focus();
+      if (resumePdfError) resumePdfEl.focus();
+      else if (vacancyPdfError) vacancyPdfEl.focus();
+      else (title ? companyEl : titleEl).focus();
       return;
     }
     errorEl.classList.remove("is-shown");
     saveButton.disabled = true;
     saveButton.textContent = "Сохраняем…";
+
+    var payload;
     try {
-      var payload = await request(API_URL, {
-        method: "POST",
-        body: JSON.stringify({ title: title, company: company, status: statusEl.value })
-      });
-      jobs.unshift(payload.job);
-      render();
-      showNotice("Вакансия «" + payload.job.title + "» сохранена.", "success");
-      closeDialog();
+      if (editingId) {
+        payload = await request(API_URL + "/" + encodeURIComponent(editingId), {
+          method: "PATCH",
+          body: JSON.stringify({ title: title, company: company, status: statusEl.value })
+        });
+      } else {
+        payload = await request(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ title: title, company: company, status: statusEl.value })
+        });
+      }
     } catch (error) {
       errorEl.textContent = error.message;
       errorEl.classList.add("is-shown");
-    } finally {
       saveButton.disabled = false;
-      saveButton.textContent = "Сохранить";
+      saveButton.textContent = editingId ? "Сохранить изменения" : "Сохранить";
+      return;
     }
+
+    var savedJobId = editingId || (payload.job && payload.job.id);
+    try {
+      await uploadSelectedDocuments(savedJobId);
+    } catch (uploadError) {
+      closeDialog();
+      await loadJobs();
+      showNotice("Вакансия сохранена, но PDF не загрузился: " + uploadError.message, "error");
+      saveButton.disabled = false;
+      saveButton.textContent = editingId ? "Сохранить изменения" : "Сохранить";
+      return;
+    }
+
+    closeDialog();
+    await loadJobs();
+    var hasSelectedDocuments = Boolean((resumePdfEl.files && resumePdfEl.files.length) || (vacancyPdfEl.files && vacancyPdfEl.files.length));
+    showNotice(hasSelectedDocuments ? "Изменения сохранены, PDF-документы прикреплены к карточке." : "Изменения сохранены.", "success");
+    saveButton.disabled = false;
+    saveButton.textContent = editingId ? "Сохранить изменения" : "Сохранить";
   }
 
-  async function moveJob(jobId, nextStatus, selectEl) {
+  async function moveJob(jobId, nextStatus) {
     var job = jobs.find(function (item) { return item.id === jobId; });
     if (!job || !STATUS_LABELS[nextStatus] || job.status === nextStatus) return;
-    var previousStatus = job.status;
-    if (selectEl) selectEl.disabled = true;
     try {
       var payload = await request(API_URL + "/" + encodeURIComponent(jobId), {
         method: "PATCH",
         body: JSON.stringify({ status: nextStatus })
       });
-      var updated = payload.job;
-      jobs = jobs.map(function (item) { return item.id === jobId ? updated : item; });
+      jobs = jobs.map(function (item) { return item.id === jobId ? payload.job : item; });
       render();
-      showNotice("Вакансия «" + updated.title + "» перемещена: «" + STATUS_LABELS[previousStatus] + "» → «" + STATUS_LABELS[nextStatus] + "».", "success");
     } catch (error) {
-      if (selectEl) { selectEl.value = ""; selectEl.disabled = false; }
       showNotice(error.message, "error");
     }
   }
@@ -252,13 +332,13 @@
       column.classList.remove("is-over");
       var jobId = draggedJobId || event.dataTransfer.getData("text/plain");
       var nextStatus = column.dataset.dropzone;
-      if (jobId) moveJob(jobId, nextStatus, null);
+      if (jobId) moveJob(jobId, nextStatus);
     });
   });
 
-  document.getElementById("addJobBtn").addEventListener("click", function () { openDialog("planned"); });
+  document.getElementById("addJobBtn").addEventListener("click", function () { openDialog("planned", null); });
   document.querySelectorAll(".col-add").forEach(function (button) {
-    button.addEventListener("click", function () { openDialog(button.dataset.status); });
+    button.addEventListener("click", function () { openDialog(button.dataset.status, null); });
   });
   document.getElementById("cancelJob").addEventListener("click", closeDialog);
   form.addEventListener("submit", saveJob);

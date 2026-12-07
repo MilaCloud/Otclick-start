@@ -323,12 +323,23 @@ def evaluate_answer(answer: str, requirement: str, skipped: bool = False) -> Dic
 class InterviewSessionManager:
     """Потокобезопасное хранилище короткоживущих сессий тренировки."""
 
-    def __init__(self, ttl_seconds: int = SESSION_TTL_SECONDS, max_sessions: int = MAX_SESSIONS):
+    def __init__(self, ttl_seconds: int = SESSION_TTL_SECONDS, max_sessions: int = MAX_SESSIONS,
+                 storage: Any = None):
         self.ttl_seconds = ttl_seconds
         self.max_sessions = max_sessions
+        self.storage = storage
         self._sessions: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.RLock()
         self._session_counter = 0
+        if self.storage is not None:
+            cutoff = time.time() - self.ttl_seconds
+            for session_id, payload in self.storage.load_interview_sessions(cutoff):
+                self._sessions[session_id] = payload
+            self._cleanup()
+
+    def _persist_session(self, session_id: str, session: Dict[str, Any]) -> None:
+        if self.storage is not None:
+            self.storage.save_interview_session(session_id, session)
 
     def _cleanup(self, now: Optional[float] = None) -> None:
         now = time.time() if now is None else now
@@ -371,6 +382,7 @@ class InterviewSessionManager:
                 "ai_evaluations": 0,
                 "api_warnings": [api_warning] if api_warning else [],
             }
+            self._persist_session(session_id, self._sessions[session_id])
             return {
                 "session_id": session_id,
                 "question": questions[0]["text"],
@@ -436,6 +448,8 @@ class InterviewSessionManager:
                     result["notice"] = "Часть вопросов или оценок сформирована ИИ. Балл служит учебной обратной связью, а не решением о найме."
                 if session["api_warnings"]:
                     result["api_warning"] = "Некоторые запросы к ИИ не выполнились; для них использована резервная оценка."
+                session["result"] = result
+                self._persist_session(session_id, session)
                 return {
                     "finished": True,
                     "question_number": QUESTIONS_PER_SESSION,
@@ -444,6 +458,7 @@ class InterviewSessionManager:
                     "result": result,
                 }
 
+            self._persist_session(session_id, session)
             next_index = session["current_index"]
             next_question = session["questions"][next_index]
             return {
@@ -453,6 +468,35 @@ class InterviewSessionManager:
                 "answer_feedback": evaluation,
                 "next_question": next_question["text"],
                 "next_requirement": next_question["requirement"],
+            }
+
+    def get_session_info(self, session_id: str) -> Dict[str, Any]:
+        """Возвращает состояние сессии, чтобы пользователь мог продолжить после обновления страницы."""
+        if not session_id:
+            raise ValueError("Не указан идентификатор сессии. Начните тренировку заново.")
+        with self._lock:
+            self._cleanup()
+            session = self._sessions.get(session_id)
+            if session is None:
+                raise ValueError("Сессия не найдена или истекла. Начните тренировку заново.")
+            if session.get("finished"):
+                return {
+                    "session_id": session_id,
+                    "finished": True,
+                    "result": session.get("result"),
+                    "question_number": QUESTIONS_PER_SESSION,
+                    "total_questions": QUESTIONS_PER_SESSION,
+                }
+            index = int(session.get("current_index", 0))
+            question = session["questions"][index]
+            return {
+                "session_id": session_id,
+                "finished": False,
+                "question": question["text"],
+                "question_number": index + 1,
+                "total_questions": QUESTIONS_PER_SESSION,
+                "requirement": question["requirement"],
+                "answers_submitted": len(session.get("answers", [])),
             }
 
     @staticmethod

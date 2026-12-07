@@ -4,6 +4,13 @@ import app
 
 
 class RequirementAnalysisTests(unittest.TestCase):
+    def test_tracker_fields_are_extracted_from_vacancy_text(self):
+        title, company = app.tracker_fields_from_vacancy(
+            "Вакансия: Product Analyst\nРаботодатель: Acme GmbH\nТребования: SQL, Python."
+        )
+        self.assertEqual(title, "Product Analyst")
+        self.assertEqual(company, "Acme GmbH")
+
     def test_requirements_are_extracted_from_current_vacancy(self):
         vacancy = (
             "QA инженер. Требования:\n"

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 import io
 import json
+import os
+import tempfile
 import unittest
 from email.message import Message
 from unittest.mock import patch
@@ -10,6 +12,18 @@ import api_client
 
 
 class APIClientRetryTests(unittest.TestCase):
+    def test_dotenv_can_be_read_when_saved_as_windows_1251(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            dotenv_path = os.path.join(temp_dir, ".env")
+            with open(dotenv_path, "wb") as file:
+                file.write("# Ключ приложения\nROUTMY_API_KEY=test-key\n".encode("cp1251"))
+            with patch.object(api_client, "ROOT", temp_dir):
+                with patch.dict(os.environ, {}, clear=False):
+                    os.environ.pop("ROUTMY_API_KEY", None)
+                    api_client._load_dotenv()
+                    self.assertEqual(os.environ.get("ROUTMY_API_KEY"), "test-key")
+                    os.environ.pop("ROUTMY_API_KEY", None)
+
     def test_503_is_retried_and_then_succeeds(self):
         headers = Message()
         headers['Retry-After'] = '0'

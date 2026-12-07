@@ -88,6 +88,34 @@ def initialize(database_file: Optional[str] = None) -> None:
                 ON interview_sessions(created_at DESC);
             """
         )
+        # Миграция для привязки анализа резюме к карточке конкретной вакансии.
+        analysis_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(analyses)").fetchall()
+        }
+        if "tracker_job_id" not in analysis_columns:
+            connection.execute("ALTER TABLE analyses ADD COLUMN tracker_job_id TEXT")
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_analyses_tracker_job ON analyses(tracker_job_id, created_at DESC)"
+        )
+        # PDF-вложения сохраняются непосредственно в SQLite: резервная копия
+        # одной базы включает карточки и прикреплённые документы.
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS tracker_job_documents (
+                id TEXT PRIMARY KEY,
+                job_id TEXT NOT NULL REFERENCES tracker_jobs(id) ON DELETE CASCADE,
+                document_type TEXT NOT NULL CHECK (document_type IN ('resume', 'vacancy')),
+                file_name TEXT NOT NULL,
+                mime_type TEXT NOT NULL DEFAULT 'application/pdf',
+                file_size INTEGER NOT NULL,
+                file_data BLOB NOT NULL,
+                extracted_text TEXT NOT NULL DEFAULT '',
+                uploaded_at TEXT NOT NULL,
+                UNIQUE(job_id, document_type)
+            )"""
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tracker_job_documents_job ON tracker_job_documents(job_id)"
+        )
 
 
 def import_legacy_tracker(json_file: str, database_file: Optional[str] = None) -> int:
@@ -96,10 +124,20 @@ def import_legacy_tracker(json_file: str, database_file: Optional[str] = None) -
         return 0
 
     try:
-        with open(json_file, "r", encoding="utf-8") as source:
-            jobs = json.load(source)
+        with open(json_file, "rb") as source:
+            raw_data = source.read()
+        try:
+            legacy_text = raw_data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            # Старые версии могли сохранить JSON в системной кодировке Windows.
+            # Сначала пробуем кириллическую Windows-1251, затем западную Windows-1252.
+            try:
+                legacy_text = raw_data.decode("cp1251")
+            except UnicodeDecodeError:
+                legacy_text = raw_data.decode("cp1252", errors="replace")
+        jobs = json.loads(legacy_text)
     except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError("Не удалось импортировать старые вакансии из JSON.") from exc
+        raise RuntimeError("Не удалось импортировать старые вакансии из JSON. Проверьте файл data/tracker_jobs.json.") from exc
 
     if not isinstance(jobs, list):
         raise RuntimeError("Файл старых вакансий должен содержать список записей.")
@@ -144,10 +182,16 @@ def import_legacy_tracker(json_file: str, database_file: Optional[str] = None) -
 def list_jobs(database_file: Optional[str] = None) -> List[Dict[str, Any]]:
     with _database(database_file) as connection:
         rows = connection.execute(
-            """SELECT id, title, company, status, created_at, updated_at
-               FROM tracker_jobs ORDER BY created_at DESC, rowid DESC"""
+            """SELECT j.id, j.title, j.company, j.status, j.created_at, j.updated_at,
+                      EXISTS(SELECT 1 FROM analyses a WHERE a.tracker_job_id = j.id) AS has_analysis,
+                      EXISTS(SELECT 1 FROM tracker_job_documents d WHERE d.job_id = j.id AND d.document_type = 'resume') AS has_resume_pdf,
+                      EXISTS(SELECT 1 FROM tracker_job_documents d WHERE d.job_id = j.id AND d.document_type = 'vacancy') AS has_vacancy_pdf
+               FROM tracker_jobs j ORDER BY j.created_at DESC, j.rowid DESC"""
         ).fetchall()
-    return [dict(row) for row in rows]
+    jobs = [dict(row) for row in rows]
+    for job in jobs:
+        job["has_analysis"] = bool(job.get("has_analysis"))
+    return jobs
 
 
 def add_job(title: str, company: str, status: str, database_file: Optional[str] = None) -> Dict[str, Any]:
@@ -189,11 +233,186 @@ def move_job(job_id: str, status: str, database_file: Optional[str] = None) -> O
         if cursor.rowcount == 0:
             return None
         row = connection.execute(
-            """SELECT id, title, company, status, created_at, updated_at
-               FROM tracker_jobs WHERE id = ?""",
+            """SELECT j.id, j.title, j.company, j.status, j.created_at, j.updated_at,
+                      EXISTS(SELECT 1 FROM analyses a WHERE a.tracker_job_id = j.id) AS has_analysis,
+                      EXISTS(SELECT 1 FROM tracker_job_documents d WHERE d.job_id = j.id AND d.document_type = 'resume') AS has_resume_pdf,
+                      EXISTS(SELECT 1 FROM tracker_job_documents d WHERE d.job_id = j.id AND d.document_type = 'vacancy') AS has_vacancy_pdf
+               FROM tracker_jobs j WHERE j.id = ?""",
             (job_id,),
         ).fetchone()
+    if not row:
+        return None
+    result = dict(row)
+    result["has_analysis"] = bool(result.get("has_analysis"))
+    return result
+
+
+def update_job(job_id: str, title: str, company: str, status: Optional[str] = None,
+               database_file: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Редактирует должность, компанию и при необходимости этап вакансии."""
+    title = str(title or "").strip()
+    company = str(company or "").strip()
+    if not title or not company:
+        raise ValueError("Укажите должность и компанию.")
+    if status is not None and status not in TRACKER_STATUSES:
+        raise ValueError("Выбрана неизвестная категория вакансии.")
+
+    updated_at = datetime.now(timezone.utc).isoformat()
+    with _database(database_file) as connection:
+        if status is None:
+            cursor = connection.execute(
+                "UPDATE tracker_jobs SET title = ?, company = ?, updated_at = ? WHERE id = ?",
+                (title[:160], company[:160], updated_at, job_id),
+            )
+        else:
+            cursor = connection.execute(
+                "UPDATE tracker_jobs SET title = ?, company = ?, status = ?, updated_at = ? WHERE id = ?",
+                (title[:160], company[:160], status, updated_at, job_id),
+            )
+        if cursor.rowcount == 0:
+            return None
+        row = connection.execute(
+            """SELECT j.id, j.title, j.company, j.status, j.created_at, j.updated_at,
+                      EXISTS(SELECT 1 FROM analyses a WHERE a.tracker_job_id = j.id) AS has_analysis,
+                      EXISTS(SELECT 1 FROM tracker_job_documents d WHERE d.job_id = j.id AND d.document_type = 'resume') AS has_resume_pdf,
+                      EXISTS(SELECT 1 FROM tracker_job_documents d WHERE d.job_id = j.id AND d.document_type = 'vacancy') AS has_vacancy_pdf
+               FROM tracker_jobs j WHERE j.id = ?""",
+            (job_id,),
+        ).fetchone()
+    if not row:
+        return None
+    result = dict(row)
+    result["has_analysis"] = bool(result.get("has_analysis"))
+    return result
+
+
+def save_job_document(job_id: str, document_type: str, file_name: str, file_data: bytes,
+                      extracted_text: str = "", database_file: Optional[str] = None) -> Dict[str, Any]:
+    """Создаёт или заменяет PDF-вложение карточки вакансии."""
+    if document_type not in {"resume", "vacancy"}:
+        raise ValueError("Неизвестный тип документа.")
+    if not isinstance(file_data, (bytes, bytearray)) or not file_data:
+        raise ValueError("PDF-файл пуст.")
+    if not bytes(file_data).startswith(b"%PDF-"):
+        raise ValueError("Файл не похож на PDF-документ.")
+    safe_name = os.path.basename(str(file_name or "document.pdf")).strip()[:240] or "document.pdf"
+    if not safe_name.lower().endswith(".pdf"):
+        raise ValueError("Разрешены только файлы PDF.")
+    now = datetime.now(timezone.utc).isoformat()
+    document_id = uuid.uuid4().hex
+    with _database(database_file) as connection:
+        exists = connection.execute("SELECT 1 FROM tracker_jobs WHERE id = ?", (job_id,)).fetchone()
+        if not exists:
+            return None
+        connection.execute(
+            """INSERT INTO tracker_job_documents
+               (id, job_id, document_type, file_name, mime_type, file_size, file_data, extracted_text, uploaded_at)
+               VALUES (?, ?, ?, ?, 'application/pdf', ?, ?, ?, ?)
+               ON CONFLICT(job_id, document_type) DO UPDATE SET
+                 id = excluded.id, file_name = excluded.file_name,
+                 mime_type = excluded.mime_type, file_size = excluded.file_size,
+                 file_data = excluded.file_data, extracted_text = excluded.extracted_text,
+                 uploaded_at = excluded.uploaded_at""",
+            (document_id, job_id, document_type, safe_name, len(file_data), sqlite3.Binary(file_data),
+             str(extracted_text or "")[:2_000_000], now),
+        )
+        row = connection.execute(
+            """SELECT id, job_id, document_type, file_name, mime_type, file_size, uploaded_at,
+                      length(extracted_text) AS extracted_characters
+               FROM tracker_job_documents WHERE job_id = ? AND document_type = ?""",
+            (job_id, document_type),
+        ).fetchone()
     return dict(row) if row else None
+
+
+def get_job_document(job_id: str, document_type: str,
+                     database_file: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Возвращает байты вложенного документа только по явному API-запросу."""
+    if document_type not in {"resume", "vacancy"}:
+        return None
+    with _database(database_file) as connection:
+        row = connection.execute(
+            """SELECT id, job_id, document_type, file_name, mime_type, file_size,
+                      file_data, extracted_text, uploaded_at
+               FROM tracker_job_documents WHERE job_id = ? AND document_type = ?""",
+            (job_id, document_type),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def list_job_documents(job_id: str, database_file: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Возвращает метаданные PDF, не включая содержимое файлов."""
+    with _database(database_file) as connection:
+        rows = connection.execute(
+            """SELECT id, job_id, document_type, file_name, mime_type, file_size,
+                      uploaded_at, length(extracted_text) AS extracted_characters
+               FROM tracker_job_documents WHERE job_id = ? ORDER BY document_type""",
+            (job_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def list_unlinked_analyses(database_file: Optional[str] = None) -> List[Dict[str, str]]:
+    """Возвращает старые анализы, которые ещё не связаны с карточкой вакансии."""
+    with _database(database_file) as connection:
+        rows = connection.execute(
+            """SELECT id, vacancy_text, created_at FROM analyses
+               WHERE tracker_job_id IS NULL OR tracker_job_id = ''
+               ORDER BY created_at DESC"""
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def link_analysis_to_job(analysis_id: str, job_id: str,
+                         database_file: Optional[str] = None) -> bool:
+    """Связывает результат анализа с карточкой вакансии, созданной для него."""
+    with _database(database_file) as connection:
+        cursor = connection.execute(
+            "UPDATE analyses SET tracker_job_id = ? WHERE id = ?",
+            (job_id, analysis_id),
+        )
+    return cursor.rowcount > 0
+
+
+def get_job_analysis(job_id: str, database_file: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Возвращает требования из последнего анализа выбранной вакансии."""
+    with _database(database_file) as connection:
+        row = connection.execute(
+            """SELECT j.id AS job_id, j.title, j.company, a.id AS analysis_id,
+                      a.created_at AS analyzed_at, a.vacancy_text, a.result_json
+               FROM tracker_jobs j
+               LEFT JOIN analyses a ON a.id = (
+                   SELECT a2.id FROM analyses a2
+                   WHERE a2.tracker_job_id = j.id
+                   ORDER BY a2.created_at DESC LIMIT 1
+               )
+               WHERE j.id = ?""",
+            (job_id,),
+        ).fetchone()
+    if not row:
+        return None
+    if not row["analysis_id"]:
+        return {
+            "job": {"id": row["job_id"], "title": row["title"], "company": row["company"]},
+            "analysis_id": None,
+            "analyzed_at": None,
+            "vacancy": None,
+            "requirements": [],
+        }
+    try:
+        result = json.loads(row["result_json"])
+    except (TypeError, json.JSONDecodeError):
+        result = {}
+    requirements = result.get("requirements", []) if isinstance(result, dict) else []
+    if not isinstance(requirements, list):
+        requirements = []
+    return {
+        "job": {"id": row["job_id"], "title": row["title"], "company": row["company"]},
+        "analysis_id": row["analysis_id"],
+        "analyzed_at": row["analyzed_at"],
+        "vacancy": row["vacancy_text"],
+        "requirements": requirements,
+    }
 
 
 def save_analysis(resume: str, vacancy: str, result: Dict[str, Any],

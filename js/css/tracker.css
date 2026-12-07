@@ -13,13 +13,10 @@
 .job.is-dragging{opacity:.42;transform:scale(.98)}
 .job-handle{font-size:11px;line-height:1.3;color:rgba(12,20,32,.58);margin-bottom:7px;user-select:none}
 .job-title{display:block;font-size:14px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
-.job-company{font-size:13px;line-height:1.4;color:rgba(12,20,32,.78);margin:4px 0 10px;overflow-wrap:anywhere}
+.job-actions{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.job-edit{min-height:34px;padding:0 10px;font-size:12px}.job-company{font-size:13px;line-height:1.4;color:rgba(12,20,32,.78);margin:4px 0 10px;overflow-wrap:anywhere}
 .job-meta{align-items:center;gap:8px;font-size:11px;line-height:1.4}
 .job-meta span{display:inline-block;margin:0;color:rgba(12,20,32,.74)}
 .job-meta time{white-space:nowrap}
-.job-move-label{display:block;margin-top:10px}
-.job-move-select{min-height:36px;padding:6px 8px;font-size:12px;background:#F7F9EF;border-color:rgba(12,20,32,.35)}
-.job-move-select:disabled{opacity:.6}
 .job-empty{margin:0;padding:14px 8px;text-align:center;color:rgba(12,20,32,.58);font-size:12px}
 .col-add{margin-top:8px;min-height:40px;font-size:12px;border:1px dashed rgba(12,20,32,.35);border-radius:6px;background:rgba(255,255,255,.25)}
 .col-add:hover{background:rgba(255,255,255,.58)}
@@ -31,3 +28,9 @@
 #jobError.is-shown{display:block}
 @media(max-width:1024px){.board{grid-template-columns:repeat(4,minmax(240px,1fr))}}
 @media(max-width:560px){.tracker-work{padding-top:var(--s3)}.panel-head .btn{width:100%}.dialog-grid .form-actions .btn{width:100%}}
+.job-documents{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.job-document-link{display:inline-flex;align-items:center;min-height:27px;padding:3px 8px;border:1px solid rgba(42,69,25,.25);border-radius:5px;background:rgba(220,232,172,.48);color:var(--forest);font-size:11px;font-weight:600;text-decoration:none}
+.job-document-link:hover{background:#DCE8AC;text-decoration:underline}
+.dialog-grid input[type="file"]{display:block;width:100%;max-width:100%;padding:9px;border:1px solid rgba(12,20,32,.22);border-radius:7px;background:rgba(255,255,255,.72);font:inherit;font-size:13px}
+.file-current{display:block;margin-top:5px;color:rgba(12,20,32,.66);font-size:12px;line-height:1.45}
+@media(max-width:560px){.job-documents{gap:5px}.job-document-link{min-height:32px}}

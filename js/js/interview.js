@@ -3,10 +3,14 @@
 
 var O = window.Otclick;
 var contextKey = "fitly_interview_requirements";
+var selectedJobKey = "fitly_interview_job_id";
 var sessionId = null;
 var pendingQuestion = "";
 var requestInProgress = false;
 var completed = false;
+var selectedRequirements = null;
+var selectedJob = null;
+var selectionRequest = 0;
 var answer = document.getElementById("answerText");
 var qText = document.getElementById("qText");
 var qNo = document.getElementById("qNo");
@@ -16,7 +20,13 @@ var skipBtn = document.getElementById("skipBtn");
 var nextBtn = document.getElementById("nextBtn");
 var questionPanel = document.getElementById("questionPanel");
 var resultPanel = document.getElementById("interviewResult");
+var timerPanel = document.getElementById("timerPanel");
 var errorBox = document.getElementById("interviewError");
+var setupPanel = document.getElementById("interviewSetup");
+var jobSelect = document.getElementById("interviewJobSelect");
+var jobHint = document.getElementById("interviewJobHint");
+var setupError = document.getElementById("setupError");
+var startButton = document.getElementById("startInterviewBtn");
 var seenQuestions = new Set();
 
 O.count(answer, "answerCount");
@@ -37,6 +47,12 @@ function setControls(enabled) {
     answer.disabled = !enabled;
     answerBtn.disabled = !enabled;
     skipBtn.disabled = !enabled;
+}
+
+function showSetupError(message) {
+    setupError.textContent = message || "";
+    setupError.hidden = !message;
+    setupError.classList.toggle("is-shown", Boolean(message));
 }
 
 function updateProgress(questionNumber) {
@@ -77,40 +93,129 @@ function showQuestion(text, questionNumber) {
     resetTimer();
 }
 
-async function startInterview() {
-    clearError();
-    var requirements;
+function readStoredRequirementsFor(jobId) {
     try {
-        requirements = JSON.parse(sessionStorage.getItem(contextKey) || "null");
-    } catch (error) {
-        requirements = null;
+        if (sessionStorage.getItem(selectedJobKey) !== jobId) return null;
+        var requirements = JSON.parse(sessionStorage.getItem(contextKey) || "null");
+        return Array.isArray(requirements) && requirements.length ? requirements : null;
+    } catch (_error) {
+        return null;
     }
+}
 
-    if (!Array.isArray(requirements) || requirements.length === 0) {
-        qNo.textContent = "Тренировка не начата";
-        qText.textContent = "Сначала выполните анализ резюме и вакансии.";
-        showError("Нет требований из последнего анализа. Перейдите на страницу «Анализ резюме», выполните анализ и вернитесь в тренажёр.");
-        setControls(false);
-        skipBtn.disabled = true;
+async function selectJob(jobId) {
+    var requestNumber = ++selectionRequest;
+    selectedRequirements = null;
+    selectedJob = null;
+    startButton.disabled = true;
+    showSetupError("");
+    if (!jobId) {
+        jobHint.textContent = "Выберите вакансию, для которой уже выполнен анализ резюме.";
         return;
     }
 
+    var option = jobSelect.options[jobSelect.selectedIndex];
+    var label = option ? option.textContent : "выбранной вакансии";
+    jobHint.textContent = "Загружаем требования из анализа: " + label + "…";
+
+    try {
+        var response = await fetch("/api/tracker/jobs/" + encodeURIComponent(jobId) + "/requirements", {
+            method: "GET",
+            cache: "no-store"
+        });
+        var data = {};
+        try { data = await response.json(); } catch (_error) { /* response may be empty */ }
+        if (!response.ok || data.error) throw new Error(data.error || "Не удалось загрузить анализ вакансии.");
+        if (requestNumber !== selectionRequest) return;
+        if (!Array.isArray(data.requirements) || !data.requirements.length) {
+            throw new Error("У этой вакансии пока нет сохранённых требований. Выполните анализ её текста на странице «Анализ резюме».");
+        }
+        selectedRequirements = data.requirements;
+        selectedJob = data.job || { id: jobId };
+        try { sessionStorage.setItem(selectedJobKey, jobId); } catch (_error) { /* server data remains authoritative */ }
+        jobHint.textContent = "Для «" + (selectedJob.title || label) + "» загружено требований: " + selectedRequirements.length + ". Вопросы будут составлены именно по этому анализу.";
+        startButton.disabled = false;
+    } catch (error) {
+        if (requestNumber !== selectionRequest) return;
+        // Поддерживаем последнюю выполненную в этой вкладке версию анализа, если она связана с этой вакансией.
+        var fallback = readStoredRequirementsFor(jobId);
+        if (fallback) {
+            selectedRequirements = fallback;
+            selectedJob = { id: jobId, title: label };
+            jobHint.textContent = "Используются требования из анализа этой вакансии, сохранённые в текущей вкладке.";
+            startButton.disabled = false;
+            return;
+        }
+        jobHint.textContent = "Для этой вакансии нет сохранённого анализа.";
+        showSetupError(error.message || "Не удалось загрузить требования вакансии.");
+    }
+}
+
+async function loadVacancies() {
+    jobSelect.replaceChildren();
+    var placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Выберите вакансию";
+    jobSelect.appendChild(placeholder);
+    try {
+        var response = await fetch("/api/tracker/jobs", { method: "GET", cache: "no-store" });
+        var payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Не удалось загрузить вакансии из трекера.");
+        var jobs = Array.isArray(payload.jobs) ? payload.jobs : [];
+        jobs.forEach(function (job) {
+            var option = document.createElement("option");
+            option.value = job.id;
+            option.textContent = job.title + " — " + job.company + (job.has_analysis ? "" : " (сначала нужен анализ)");
+            jobSelect.appendChild(option);
+        });
+        if (!jobs.length) {
+            jobHint.textContent = "В трекере пока нет вакансий. Добавьте вакансию и выполните анализ её текста.";
+            return;
+        }
+        var storedJobId = "";
+        try { storedJobId = sessionStorage.getItem(selectedJobKey) || ""; } catch (_error) { /* ignore */ }
+        var preferred = jobs.find(function (job) { return job.id === storedJobId && job.has_analysis; })
+            || jobs.find(function (job) { return job.has_analysis; });
+        if (preferred) {
+            jobSelect.value = preferred.id;
+            await selectJob(preferred.id);
+        } else {
+            jobHint.textContent = "Для вакансий из трекера ещё нет анализа. Откройте «Анализ резюме», вставьте текст желаемой вакансии и выполните анализ.";
+        }
+    } catch (error) {
+        jobHint.textContent = "Не удалось получить список вакансий.";
+        showSetupError(error.message || "Не удалось загрузить вакансии.");
+    }
+}
+
+async function startInterview() {
+    clearError();
+    showSetupError("");
+    if (!Array.isArray(selectedRequirements) || selectedRequirements.length === 0 || !selectedJob) {
+        showSetupError("Выберите вакансию с сохранённым анализом.");
+        return;
+    }
+
+    startButton.disabled = true;
+    startButton.textContent = "Готовим вопросы…";
     try {
         var response = await fetch("/api/interview/start", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ requirements: requirements })
+            body: JSON.stringify({ requirements: selectedRequirements, job_id: selectedJob.id })
         });
         var data = await response.json();
         if (!response.ok || data.error) throw new Error(data.error || "Не удалось начать тренировку.");
         sessionId = data.session_id;
+        setupPanel.hidden = true;
+        questionPanel.hidden = false;
+        timerPanel.hidden = false;
         showQuestion(data.question, data.question_number || 1);
     } catch (error) {
-        qNo.textContent = "Тренировка не начата";
-        qText.textContent = "Не удалось загрузить вопросы.";
-        showError(error.message || "Не удалось связаться с сервером. Обновите страницу и попробуйте ещё раз.");
-        setControls(false);
-        skipBtn.disabled = true;
+        showSetupError(error.message || "Не удалось связаться с сервером. Обновите страницу и попробуйте ещё раз.");
+    } finally {
+        startButton.disabled = false;
+        startButton.textContent = "Начать интервью";
     }
 }
 
@@ -201,7 +306,7 @@ function renderFinalResult(result) {
         return;
     }
     questionPanel.hidden = true;
-    document.getElementById("timerPanel").hidden = true;
+    timerPanel.hidden = true;
     resultPanel.hidden = false;
     document.getElementById("finalScore").textContent = result.score + "/100";
     document.getElementById("finalRating").textContent = result.rating || "Результат тренировки";
@@ -250,6 +355,8 @@ nextBtn.addEventListener("click", function () {
     var number = Number((qNo.textContent.match(/вопрос (\d+)/i) || [])[1] || 2);
     showQuestion(pendingQuestion, number);
 });
+startButton.addEventListener("click", startInterview);
+jobSelect.addEventListener("change", function () { selectJob(jobSelect.value); });
 document.getElementById("restartBtn").addEventListener("click", function () {
     window.location.reload();
 });
@@ -295,5 +402,6 @@ timerBtn.addEventListener("click", function () {
     }, 1000);
 });
 
-startInterview();
+setControls(false);
+loadVacancies();
 })();

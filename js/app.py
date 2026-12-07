@@ -1,86 +1,128 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Локальный сервер Fitly: извлечение требований и сопоставление с резюме."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
+from email.parser import BytesParser
+from email.policy import default as email_policy
+from io import BytesIO
 import json
 import os
 import re
-import threading
-import uuid
-from datetime import datetime, timezone
 from interview import InterviewSessionManager
 import api_client
+import database
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-INTERVIEW_SESSIONS = InterviewSessionManager()
+DATABASE_FILE = os.environ.get("FITLY_DB_PATH", os.path.join(ROOT, "instance", "fitly.sqlite3"))
 TRACKER_DATA_FILE = os.path.join(ROOT, "data", "tracker_jobs.json")
-TRACKER_LOCK = threading.RLock()
-TRACKER_STATUSES = {"planned", "sent", "interview", "result"}
+
+# Таблицы создаются при запуске. Старый JSON-трекер переносится в SQLite однократно.
+database.initialize(DATABASE_FILE)
+database.import_legacy_tracker(TRACKER_DATA_FILE, DATABASE_FILE)
+INTERVIEW_SESSIONS = InterviewSessionManager(storage=database.SQLiteStorage(DATABASE_FILE))
 
 
-def _tracker_read_unlocked():
-    """Читает сохранённые карточки трекера; при первом запуске возвращает пустой список."""
-    if not os.path.exists(TRACKER_DATA_FILE):
-        return []
+def decode_json_request(raw_body):
+    """Декодирует JSON-запросы UTF-8 и поддерживает старые Windows-1251 клиенты."""
     try:
-        with open(TRACKER_DATA_FILE, "r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-        return payload if isinstance(payload, list) else []
-    except (OSError, json.JSONDecodeError):
-        raise RuntimeError("Не удалось прочитать сохранённые вакансии трекера.")
-
-
-def _tracker_write_unlocked(jobs):
-    directory = os.path.dirname(TRACKER_DATA_FILE)
-    os.makedirs(directory, exist_ok=True)
-    temporary = TRACKER_DATA_FILE + ".tmp"
-    with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
-        json.dump(jobs, handle, ensure_ascii=False, indent=2)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, TRACKER_DATA_FILE)
+        text = raw_body.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        try:
+            text = raw_body.decode("cp1251")
+        except UnicodeDecodeError as exc:
+            raise ValueError("Текст запроса имеет неподдерживаемую кодировку. Используйте UTF-8.") from exc
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Некорректный JSON в запросе.") from exc
 
 
 def tracker_list_jobs():
-    with TRACKER_LOCK:
-        return _tracker_read_unlocked()
+    return database.list_jobs(DATABASE_FILE)
 
 
 def tracker_add_job(title, company, status):
-    title = str(title).strip()
-    company = str(company).strip()
-    if not title or not company:
-        raise ValueError("Укажите должность и компанию.")
-    if status not in TRACKER_STATUSES:
-        raise ValueError("Выбрана неизвестная категория вакансии.")
-    now = datetime.now(timezone.utc).isoformat()
-    job = {
-        "id": uuid.uuid4().hex,
-        "title": title[:160],
-        "company": company[:160],
-        "status": status,
-        "created_at": now,
-        "updated_at": now,
-    }
-    with TRACKER_LOCK:
-        jobs = _tracker_read_unlocked()
-        jobs.insert(0, job)
-        _tracker_write_unlocked(jobs)
-    return job
+    return database.add_job(title, company, status, DATABASE_FILE)
 
 
 def tracker_move_job(job_id, status):
-    if status not in TRACKER_STATUSES:
-        raise ValueError("Выбрана неизвестная категория вакансии.")
-    with TRACKER_LOCK:
-        jobs = _tracker_read_unlocked()
-        for job in jobs:
-            if str(job.get("id")) == job_id:
-                job["status"] = status
-                job["updated_at"] = datetime.now(timezone.utc).isoformat()
-                _tracker_write_unlocked(jobs)
-                return job
-    return None
+    return database.move_job(job_id, status, DATABASE_FILE)
+
+
+def tracker_update_job(job_id, title, company, status=None):
+    return database.update_job(job_id, title, company, status, DATABASE_FILE)
+
+
+def tracker_fields_from_vacancy(vacancy):
+    """Best-effort extraction of a vacancy title and employer for the tracker."""
+    lines = [re.sub(r"\s+", " ", line).strip() for line in str(vacancy or "").splitlines()]
+    lines = [line for line in lines if line]
+
+    title = ""
+    company = ""
+    title_pattern = re.compile(
+        r"^(?:должность|название вакансии|вакансия|позиция|job title|position|role)\s*[:—–-]\s*(.+)$",
+        re.IGNORECASE,
+    )
+    company_pattern = re.compile(
+        r"^(?:компания|работодатель|организация|company|employer|organization)\s*[:—–-]\s*(.+)$",
+        re.IGNORECASE,
+    )
+
+    for line in lines:
+        match = title_pattern.match(line)
+        if match and not title:
+            title = match.group(1).strip(" \t-—–:|")
+        match = company_pattern.match(line)
+        if match and not company:
+            company = match.group(1).strip(" \t-—–:|")
+
+    # Common compact format: "Data Analyst | Example Ltd.".
+    if lines and (not title or not company):
+        first_line = lines[0]
+        if "|" in first_line:
+            parts = [part.strip() for part in first_line.split("|", 1)]
+            if not title and parts[0]:
+                title = parts[0]
+            if not company and len(parts) > 1 and parts[1]:
+                company = parts[1]
+
+    # Otherwise use the first short, non-section line as the vacancy title.
+    if not title:
+        section_pattern = re.compile(
+            r"^(?:требования|обязанности|задачи|условия|о компании|описание|requirements|responsibilities|about us)\b",
+            re.IGNORECASE,
+        )
+        for line in lines:
+            candidate = re.sub(r"^[•●▪◦*–—-]+\s*", "", line).strip()
+            if candidate and len(candidate) <= 160 and not section_pattern.match(candidate):
+                title = candidate
+                break
+
+    title = (title or "Вакансия после анализа")[:160]
+    company = (company or "Компания не указана")[:160]
+    return title, company
+
+def backfill_analysis_job_links():
+    """Связывает анализы прошлых версий с карточками, созданными после анализа."""
+    jobs = [job for job in tracker_list_jobs() if not job.get("has_analysis")]
+    unlinked = database.list_unlinked_analyses(DATABASE_FILE)
+
+    def normalise(value):
+        return re.sub(r"\s+", " ", str(value or "").lower().replace("ё", "е")).strip()
+
+    for analysis in unlinked:
+        title, company = tracker_fields_from_vacancy(analysis.get("vacancy_text", ""))
+        matches = [job for job in jobs if normalise(job["title"]) == normalise(title)]
+        if company != "Компания не указана":
+            same_company = [job for job in matches if normalise(job["company"]) == normalise(company)]
+            if same_company:
+                matches = same_company
+        if len(matches) == 1:
+            job = matches[0]
+            if database.link_analysis_to_job(analysis["id"], job["id"], DATABASE_FILE):
+                jobs.remove(job)
+
 
 # Словарь используется только для распознавания вариантов написания одного навыка.
 # Список требований всегда формируется из конкретного текста вакансии.
@@ -506,15 +548,107 @@ def analyze(resume, vacancy):
     return _build_analysis_result(rows, "rules")
 
 
+MAX_PDF_SIZE = 10 * 1024 * 1024
+MAX_MULTIPART_SIZE = 2 * MAX_PDF_SIZE + 128 * 1024
+
+
+def extract_pdf_text(file_data):
+    """Извлекает текстовый слой PDF. Для сканов без OCR вернёт пустую строку."""
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return ""
+    try:
+        reader = PdfReader(BytesIO(file_data), strict=False)
+        if getattr(reader, "is_encrypted", False):
+            try:
+                if not reader.decrypt(""):
+                    raise ValueError("PDF защищён паролем. Снимите пароль и загрузите файл снова.")
+            except ValueError:
+                raise
+            except Exception as exc:
+                raise ValueError("Не удалось открыть PDF с паролем.") from exc
+        if len(reader.pages) > 80:
+            raise ValueError("В PDF слишком много страниц. Максимум — 80 страниц на документ.")
+        parts = []
+        for page in reader.pages:
+            parts.append(page.extract_text() or "")
+        return "\n".join(parts).strip()[:2_000_000]
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError("Не удалось прочитать PDF. Проверьте файл и попробуйте другой документ.") from exc
+
+
+def parse_analysis_multipart(content_type, raw_body):
+    """Разбирает форму анализа с текстом и необязательными PDF-вложениями."""
+    try:
+        message = BytesParser(policy=email_policy).parsebytes(
+            ("Content-Type: %s\r\nMIME-Version: 1.0\r\n\r\n" % content_type).encode("ascii", "strict")
+            + raw_body
+        )
+    except (UnicodeEncodeError, ValueError) as exc:
+        raise ValueError("Не удалось прочитать форму загрузки.") from exc
+    if not message.is_multipart():
+        raise ValueError("Ожидается multipart-форма с текстом или PDF-файлами.")
+
+    fields = {"resume": "", "vacancy": ""}
+    field_names = {"resume", "vacancy"}
+    file_names = {"resume_pdf": "resume", "vacancy_pdf": "vacancy"}
+    documents = {}
+
+    for part in message.iter_parts():
+        field_name = part.get_param("name", header="content-disposition")
+        filename = part.get_filename()
+        if field_name in field_names and not filename:
+            payload = part.get_payload(decode=True) or b""
+            charset = part.get_content_charset() or "utf-8"
+            try:
+                fields[field_name] = payload.decode(charset, errors="replace")
+            except LookupError:
+                fields[field_name] = payload.decode("utf-8", errors="replace")
+            continue
+
+        if field_name not in file_names or not filename:
+            continue
+        safe_name = os.path.basename(str(filename)).strip()[:240]
+        file_data = part.get_payload(decode=True) or b""
+        if not safe_name.lower().endswith(".pdf") or not file_data.startswith(b"%PDF-"):
+            raise ValueError("Загрузите документы в формате PDF.")
+        if len(file_data) > MAX_PDF_SIZE:
+            raise ValueError("Каждый PDF должен быть не больше 10 МБ.")
+        document_type = file_names[field_name]
+        documents[document_type] = {
+            "file_name": safe_name,
+            "file_data": file_data,
+            "extracted_text": extract_pdf_text(file_data),
+        }
+
+    return fields, documents
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
+    @staticmethod
+    def _is_private_resource(route):
+        parts = [part for part in route.split("/") if part]
+        if any(part.startswith(".") or part in {"__pycache__", "instance", "data"} for part in parts):
+            return True
+        return any(part.lower().endswith((".sqlite", ".sqlite3", ".db", ".py", ".pyc")) for part in parts)
+
+    def do_HEAD(self):
+        route = unquote(urlparse(self.path).path)
+        if self._is_private_resource(route):
+            self.send_error(404)
+            return
+        super().do_HEAD()
+
     def do_GET(self):
         route = unquote(urlparse(self.path).path)
-        # Секреты и служебные файлы не должны раздаваться как статические ресурсы.
-        parts = [part for part in route.split("/") if part]
-        if any(part.startswith(".") or part == "__pycache__" for part in parts):
+        # Секреты, исходный код и служебные файлы не должны раздаваться как статика.
+        if self._is_private_resource(route):
             self.send_error(404)
             return
         if route == "/api/status":
@@ -530,6 +664,57 @@ class Handler(SimpleHTTPRequestHandler):
             except RuntimeError as exc:
                 self.send_json({"error": str(exc)}, 500)
             return
+        job_requirements_match = re.fullmatch(r"/api/tracker/jobs/([a-fA-F0-9]{32})/requirements", route)
+        if job_requirements_match:
+            try:
+                payload = database.get_job_analysis(job_requirements_match.group(1), DATABASE_FILE)
+                if payload is None:
+                    self.send_json({"error": "Вакансия не найдена."}, 404)
+                elif not payload.get("requirements"):
+                    self.send_json({
+                        "error": "Для этой вакансии пока нет анализа. Откройте «Анализ резюме», выполните анализ её текста и попробуйте снова.",
+                        "job": payload.get("job"),
+                    }, 404)
+                else:
+                    self.send_json(payload)
+            except Exception:
+                self.send_json({"error": "Не удалось загрузить требования вакансии."}, 500)
+            return
+        document_match = re.fullmatch(
+            r"/api/tracker/jobs/([a-fA-F0-9]{32})/documents/(resume|vacancy)", route
+        )
+        if document_match:
+            document = database.get_job_document(document_match.group(1), document_match.group(2), DATABASE_FILE)
+            if not document:
+                self.send_json({"error": "PDF-документ не найден."}, 404)
+                return
+            body = document["file_data"]
+            safe_ascii = re.sub(r"[^A-Za-z0-9._-]", "_", document["file_name"]) or "document.pdf"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header(
+                "Content-Disposition",
+                "inline; filename=\"%s\"; filename*=UTF-8''%s" % (safe_ascii, quote(document["file_name"]))
+            )
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "private, no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if route == "/api/history":
+            try:
+                self.send_json(database.list_history(database_file=DATABASE_FILE))
+            except Exception:
+                self.send_json({"error": "Не удалось загрузить историю."}, 500)
+            return
+        session_match = re.fullmatch(r"/api/interview/session/([a-fA-F0-9]{32})", route)
+        if session_match:
+            try:
+                self.send_json(INTERVIEW_SESSIONS.get_session_info(session_match.group(1)))
+            except ValueError as exc:
+                self.send_json({"error": str(exc)}, 404)
+            return
         super().do_GET()
 
     def send_json(self, payload, status=200):
@@ -543,6 +728,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlparse(self.path).path
+        if route == "/api/analyze" and self.headers.get("Content-Type", "").lower().startswith("multipart/form-data"):
+            self.handle_analysis_upload()
+            return
+        document_upload_match = re.fullmatch(
+            r"/api/tracker/jobs/([a-fA-F0-9]{32})/documents", route
+        )
+        if document_upload_match:
+            self.handle_document_upload(document_upload_match.group(1))
+            return
         allowed_routes = {"/api/analyze", "/api/interview/start", "/api/interview/answer", "/api/tracker/jobs"}
         if route not in allowed_routes:
             self.send_error(404)
@@ -552,7 +746,7 @@ class Handler(SimpleHTTPRequestHandler):
             if length <= 0 or length > 1_000_000:
                 self.send_json({"error": "Размер запроса пуст или превышает 1 МБ."}, 400)
                 return
-            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            data = decode_json_request(self.rfile.read(length))
             if not isinstance(data, dict):
                 self.send_json({"error": "Ожидался JSON-объект."}, 400)
                 return
@@ -571,13 +765,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return
 
             if route == "/api/analyze":
-                resume = str(data.get("resume", ""))
-                vacancy = str(data.get("vacancy", ""))
-                if len(resume.strip()) < 80 or len(vacancy.strip()) < 80:
-                    self.send_json({"error": "Резюме и вакансия должны содержать не менее 80 символов."}, 400)
-                    return
-                result = analyze(resume, vacancy)
-                self.send_json(result, 422 if result.get("error") else 200)
+                self.complete_analysis(str(data.get("resume", "")), str(data.get("vacancy", "")))
                 return
 
             if route == "/api/interview/start":
@@ -609,6 +797,146 @@ class Handler(SimpleHTTPRequestHandler):
             # Не отдаём пользователю stack trace или внутренние сведения сервера.
             self.send_json({"error": "Не удалось выполнить запрос. Проверьте входные данные и повторите попытку."}, 500)
 
+    def complete_analysis(self, resume, vacancy, uploaded_documents=None):
+        """Запускает анализ, сохраняет результат и прикрепляет загруженные PDF к карточке."""
+        uploaded_documents = uploaded_documents or {}
+        if len(str(resume or "").strip()) < 80:
+            self.send_json({"error": "Резюме должно содержать не менее 80 символов. Проверьте текст или загрузите PDF с текстовым слоем."}, 400)
+            return
+        if len(str(vacancy or "").strip()) < 80:
+            self.send_json({"error": "Описание вакансии должно содержать не менее 80 символов. Проверьте текст или загрузите PDF с текстовым слоем."}, 400)
+            return
+
+        result = analyze(resume, vacancy)
+        if not result.get("error"):
+            saved = database.save_analysis(resume, vacancy, result, DATABASE_FILE)
+            result["history_id"] = saved["id"]
+            result["saved_at"] = saved["created_at"]
+
+            # Каждый успешный анализ автоматически создаёт вакансию в колонке «Планирую».
+            job_title, job_company = tracker_fields_from_vacancy(vacancy)
+            job = tracker_add_job(job_title, job_company, "planned")
+            database.link_analysis_to_job(saved["id"], job["id"], DATABASE_FILE)
+
+            # Если анализ запускался из PDF, исходные документы сохраняются в карточке трекера.
+            for document_type, item in uploaded_documents.items():
+                database.save_job_document(
+                    job["id"], document_type, item["file_name"], item["file_data"],
+                    item.get("extracted_text", ""), DATABASE_FILE
+                )
+            result["tracker_job"] = next(
+                (item for item in tracker_list_jobs() if item["id"] == job["id"]), job
+            )
+            result["tracker_job"]["has_analysis"] = True
+        self.send_json(result, 422 if result.get("error") else 200)
+
+    def handle_analysis_upload(self):
+        """Принимает текст и/или два PDF, извлекает текст и запускает анализ."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > MAX_MULTIPART_SIZE:
+                self.send_json({"error": "Размер формы превышает допустимый лимит (до 10 МБ на PDF)."}, 413)
+                return
+            content_type = self.headers.get("Content-Type", "")
+            raw_body = self.rfile.read(length)
+            fields, documents = parse_analysis_multipart(content_type, raw_body)
+
+            resume = fields.get("resume", "")
+            vacancy = fields.get("vacancy", "")
+            # Текст из textarea важнее файла, если пользователь уже заполнил его вручную.
+            if len(resume.strip()) < 80 and "resume" in documents:
+                resume = documents["resume"].get("extracted_text", "")
+            if len(vacancy.strip()) < 80 and "vacancy" in documents:
+                vacancy = documents["vacancy"].get("extracted_text", "")
+
+            if len(resume.strip()) < 80 and "resume" in documents and not resume.strip():
+                self.send_json({
+                    "error": "Не удалось извлечь текст из PDF резюме. Возможно, это скан без текстового слоя. Вставьте текст вручную или загрузите PDF с распознаваемым текстом."
+                }, 400)
+                return
+            if len(vacancy.strip()) < 80 and "vacancy" in documents and not vacancy.strip():
+                self.send_json({
+                    "error": "Не удалось извлечь текст из PDF вакансии. Возможно, это скан без текстового слоя. Вставьте текст вручную или загрузите PDF с распознаваемым текстом."
+                }, 400)
+                return
+
+            self.complete_analysis(resume, vacancy, documents)
+        except ValueError as exc:
+            self.send_json({"error": str(exc) or "Некорректная форма загрузки."}, 400)
+        except Exception:
+            self.send_json({"error": "Не удалось прочитать PDF или выполнить анализ. Проверьте файлы и повторите попытку."}, 500)
+
+    def handle_document_upload(self, job_id):
+        """Принимает multipart/form-data с resume_pdf и/или vacancy_pdf."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > MAX_MULTIPART_SIZE:
+                self.send_json({"error": "Размер загрузки превышает допустимый лимит (до 10 МБ на PDF)."}, 413)
+                return
+            content_type = self.headers.get("Content-Type", "")
+            if not content_type.lower().startswith("multipart/form-data"):
+                self.send_json({"error": "Ожидается загрузка PDF-файлов через форму."}, 415)
+                return
+            raw_body = self.rfile.read(length)
+            message = BytesParser(policy=email_policy).parsebytes(
+                ("Content-Type: %s\r\nMIME-Version: 1.0\r\n\r\n" % content_type).encode("ascii", "strict")
+                + raw_body
+            )
+            if not message.is_multipart():
+                self.send_json({"error": "Не удалось прочитать форму загрузки файлов."}, 400)
+                return
+
+            field_map = {"resume_pdf": "resume", "vacancy_pdf": "vacancy"}
+            parsed_files = {}
+            for part in message.iter_parts():
+                field_name = part.get_param("name", header="content-disposition")
+                if field_name not in field_map or not part.get_filename():
+                    continue
+                file_name = os.path.basename(part.get_filename()).strip()[:240]
+                file_data = part.get_payload(decode=True) or b""
+                if not file_name.lower().endswith(".pdf") or not file_data.startswith(b"%PDF-"):
+                    self.send_json({"error": "Загрузите файлы в формате PDF."}, 400)
+                    return
+                if len(file_data) > MAX_PDF_SIZE:
+                    self.send_json({"error": "Каждый PDF должен быть не больше 10 МБ."}, 413)
+                    return
+                document_type = field_map[field_name]
+                parsed_files[document_type] = {
+                    "file_name": file_name,
+                    "file_data": file_data,
+                    "extracted_text": extract_pdf_text(file_data),
+                }
+
+            if not parsed_files:
+                self.send_json({"error": "Выберите PDF резюме или PDF вакансии."}, 400)
+                return
+
+            saved_documents = []
+            for document_type, item in parsed_files.items():
+                saved = database.save_job_document(
+                    job_id,
+                    document_type,
+                    item["file_name"],
+                    item["file_data"],
+                    item["extracted_text"],
+                    DATABASE_FILE,
+                )
+                if saved is None:
+                    self.send_json({"error": "Вакансия не найдена."}, 404)
+                    return
+                saved_documents.append(saved)
+
+            job = next((item for item in tracker_list_jobs() if item["id"] == job_id), None)
+            self.send_json({
+                "job": job,
+                "documents": saved_documents,
+                "notice": "PDF сохранён в базе данных. Извлечённый текст доступен для документов с текстовым слоем.",
+            }, 201)
+        except ValueError as exc:
+            self.send_json({"error": str(exc)}, 400)
+        except Exception:
+            self.send_json({"error": "Не удалось сохранить PDF. Проверьте файл и повторите загрузку."}, 500)
+
     def do_PATCH(self):
         route = unquote(urlparse(self.path).path)
         match = re.fullmatch(r"/api/tracker/jobs/([a-fA-F0-9]{32})", route)
@@ -620,12 +948,24 @@ class Handler(SimpleHTTPRequestHandler):
             if length <= 0 or length > 10_000:
                 self.send_json({"error": "Некорректный размер запроса."}, 400)
                 return
-            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            data = decode_json_request(self.rfile.read(length))
             if not isinstance(data, dict):
                 self.send_json({"error": "Ожидался JSON-объект."}, 400)
                 return
             try:
-                job = tracker_move_job(match.group(1), data.get("status"))
+                if "title" in data or "company" in data:
+                    current = next((item for item in tracker_list_jobs() if item["id"] == match.group(1)), None)
+                    if current is None:
+                        self.send_json({"error": "Вакансия не найдена."}, 404)
+                        return
+                    job = tracker_update_job(
+                        match.group(1),
+                        data.get("title", current["title"]),
+                        data.get("company", current["company"]),
+                        data.get("status", current["status"]),
+                    )
+                else:
+                    job = tracker_move_job(match.group(1), data.get("status"))
             except ValueError as exc:
                 self.send_json({"error": str(exc)}, 400)
                 return
@@ -637,11 +977,14 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json({"error": "Некорректный JSON в запросе."}, 400)
         except RuntimeError as exc:
             self.send_json({"error": str(exc)}, 500)
+        except Exception:
+            self.send_json({"error": "Не удалось сохранить данные в базе. Повторите попытку."}, 500)
 
     def log_message(self, format, *args):
         print("%s - %s" % (self.address_string(), format % args))
 
 
 if __name__ == "__main__":
+    backfill_analysis_job_links()
     print("Fitly запущен: http://127.0.0.1:8000")
     ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()

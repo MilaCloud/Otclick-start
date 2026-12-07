@@ -3,8 +3,7 @@
  * Настоящий <select> остаётся в DOM (скрыт): страничные скрипты по-прежнему читают
  * и задают select.value, слушают событие change, переключают disabled и подменяют
  * <option>. Скрипт лишь рисует вместо него кнопку и список.
- * Пустые варианты (value="") считаются подсказкой вроде «Переместить в…»
- * и в раскрытом списке не показываются.
+ * Пустые варианты (value="") в раскрытом списке не показываются.
  */
 (function () {
   "use strict";
@@ -22,7 +21,7 @@
     var id = ++uid;
 
     var wrap = document.createElement("div");
-    wrap.className = "cs" + (select.classList.contains("job-move-select") ? " cs--compact" : "");
+    wrap.className = "cs";
     var btn = document.createElement("button");
     btn.type = "button";
     btn.id = "cs-btn-" + id;
@@ -49,7 +48,7 @@
     btn.insertAdjacentHTML("beforeend", CHEVRON);
 
     var list = document.createElement("ul");
-    list.className = "cs-list" + (wrap.classList.contains("cs--compact") ? " cs-list--compact" : "");
+    list.className = "cs-list";
     list.id = "cs-list-" + id;
     list.setAttribute("role", "listbox");
     list.hidden = true;
@@ -214,7 +213,7 @@
   window.addEventListener("resize", function () { if (openInstance) openInstance.close(); });
 
   enhanceAll(document.body);
-  // Списки, которые страница создаёт позже (например, «Переместить в…» на карточках трекера).
+  // Списки, которые страница создаёт позже.
   new MutationObserver(function (records) {
     records.forEach(function (record) { Array.prototype.forEach.call(record.addedNodes, enhanceAll); });
   }).observe(document.body, { childList: true, subtree: true });
