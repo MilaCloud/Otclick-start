@@ -10,77 +10,28 @@ import uuid
 from datetime import datetime, timezone
 from interview import InterviewSessionManager
 import api_client
+import database
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-INTERVIEW_SESSIONS = InterviewSessionManager()
+DATABASE_FILE = os.environ.get("FITLY_DB_PATH", os.path.join(ROOT, "instance", "fitly.sqlite3"))
 TRACKER_DATA_FILE = os.path.join(ROOT, "data", "tracker_jobs.json")
-TRACKER_LOCK = threading.RLock()
-TRACKER_STATUSES = {"planned", "sent", "interview", "result"}
 
-
-def _tracker_read_unlocked():
-    """Читает сохранённые карточки трекера; при первом запуске возвращает пустой список."""
-    if not os.path.exists(TRACKER_DATA_FILE):
-        return []
-    try:
-        with open(TRACKER_DATA_FILE, "r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-        return payload if isinstance(payload, list) else []
-    except (OSError, json.JSONDecodeError):
-        raise RuntimeError("Не удалось прочитать сохранённые вакансии трекера.")
-
-
-def _tracker_write_unlocked(jobs):
-    directory = os.path.dirname(TRACKER_DATA_FILE)
-    os.makedirs(directory, exist_ok=True)
-    temporary = TRACKER_DATA_FILE + ".tmp"
-    with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
-        json.dump(jobs, handle, ensure_ascii=False, indent=2)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, TRACKER_DATA_FILE)
+# Таблицы создаются при запуске. Старый JSON-трекер переносится в SQLite однократно.
+database.initialize(DATABASE_FILE)
+database.import_legacy_tracker(TRACKER_DATA_FILE, DATABASE_FILE)
+INTERVIEW_SESSIONS = InterviewSessionManager(storage=database.SQLiteStorage(DATABASE_FILE))
 
 
 def tracker_list_jobs():
-    with TRACKER_LOCK:
-        return _tracker_read_unlocked()
+    return database.list_jobs(DATABASE_FILE)
 
 
 def tracker_add_job(title, company, status):
-    title = str(title).strip()
-    company = str(company).strip()
-    if not title or not company:
-        raise ValueError("Укажите должность и компанию.")
-    if status not in TRACKER_STATUSES:
-        raise ValueError("Выбрана неизвестная категория вакансии.")
-    now = datetime.now(timezone.utc).isoformat()
-    job = {
-        "id": uuid.uuid4().hex,
-        "title": title[:160],
-        "company": company[:160],
-        "status": status,
-        "created_at": now,
-        "updated_at": now,
-    }
-    with TRACKER_LOCK:
-        jobs = _tracker_read_unlocked()
-        jobs.insert(0, job)
-        _tracker_write_unlocked(jobs)
-    return job
+    return database.add_job(title, company, status, DATABASE_FILE)
 
 
 def tracker_move_job(job_id, status):
-    if status not in TRACKER_STATUSES:
-        raise ValueError("Выбрана неизвестная категория вакансии.")
-    with TRACKER_LOCK:
-        jobs = _tracker_read_unlocked()
-        for job in jobs:
-            if str(job.get("id")) == job_id:
-                job["status"] = status
-                job["updated_at"] = datetime.now(timezone.utc).isoformat()
-                _tracker_write_unlocked(jobs)
-                return job
-    return None
+    return database.move_job(job_id, status, DATABASE_FILE)
 
 # Словарь используется только для распознавания вариантов написания одного навыка.
 # Список требований всегда формируется из конкретного текста вакансии.
@@ -510,11 +461,24 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
+    @staticmethod
+    def _is_private_resource(route):
+        parts = [part for part in route.split("/") if part]
+        if any(part.startswith(".") or part in {"__pycache__", "instance", "data"} for part in parts):
+            return True
+        return any(part.lower().endswith((".sqlite", ".sqlite3", ".db", ".py", ".pyc")) for part in parts)
+
+    def do_HEAD(self):
+        route = unquote(urlparse(self.path).path)
+        if self._is_private_resource(route):
+            self.send_error(404)
+            return
+        super().do_HEAD()
+
     def do_GET(self):
         route = unquote(urlparse(self.path).path)
-        # Секреты и служебные файлы не должны раздаваться как статические ресурсы.
-        parts = [part for part in route.split("/") if part]
-        if any(part.startswith(".") or part == "__pycache__" for part in parts):
+        # Секреты, исходный код и служебные файлы не должны раздаваться как статика.
+        if self._is_private_resource(route):
             self.send_error(404)
             return
         if route == "/api/status":
@@ -529,6 +493,19 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_json({"jobs": tracker_list_jobs()})
             except RuntimeError as exc:
                 self.send_json({"error": str(exc)}, 500)
+            return
+        if route == "/api/history":
+            try:
+                self.send_json(database.list_history(database_file=DATABASE_FILE))
+            except Exception:
+                self.send_json({"error": "Не удалось загрузить историю."}, 500)
+            return
+        session_match = re.fullmatch(r"/api/interview/session/([a-fA-F0-9]{32})", route)
+        if session_match:
+            try:
+                self.send_json(INTERVIEW_SESSIONS.get_session_info(session_match.group(1)))
+            except ValueError as exc:
+                self.send_json({"error": str(exc)}, 404)
             return
         super().do_GET()
 
@@ -577,6 +554,10 @@ class Handler(SimpleHTTPRequestHandler):
                     self.send_json({"error": "Резюме и вакансия должны содержать не менее 80 символов."}, 400)
                     return
                 result = analyze(resume, vacancy)
+                if not result.get("error"):
+                    saved = database.save_analysis(resume, vacancy, result, DATABASE_FILE)
+                    result["history_id"] = saved["id"]
+                    result["saved_at"] = saved["created_at"]
                 self.send_json(result, 422 if result.get("error") else 200)
                 return
 
@@ -637,6 +618,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json({"error": "Некорректный JSON в запросе."}, 400)
         except RuntimeError as exc:
             self.send_json({"error": str(exc)}, 500)
+        except Exception:
+            self.send_json({"error": "Не удалось сохранить данные в базе. Повторите попытку."}, 500)
 
     def log_message(self, format, *args):
         print("%s - %s" % (self.address_string(), format % args))

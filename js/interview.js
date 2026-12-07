@@ -3,6 +3,7 @@
 
 var O = window.Otclick;
 var contextKey = "fitly_interview_requirements";
+var sessionStorageKey = "fitly_interview_session_id";
 var sessionId = null;
 var pendingQuestion = "";
 var requestInProgress = false;
@@ -79,6 +80,30 @@ function showQuestion(text, questionNumber) {
 
 async function startInterview() {
     clearError();
+
+    // Продолжаем незавершённую сессию, даже если страница была обновлена или сервер перезапущен.
+    var savedSessionId = null;
+    try { savedSessionId = sessionStorage.getItem(sessionStorageKey); } catch (error) {}
+    if (savedSessionId) {
+        try {
+            var savedResponse = await fetch("/api/interview/session/" + encodeURIComponent(savedSessionId), { cache: "no-store" });
+            var savedData = await savedResponse.json();
+            if (savedResponse.ok && !savedData.error) {
+                sessionId = savedData.session_id;
+                if (savedData.finished && savedData.result) {
+                    completed = true;
+                    renderFinalResult(savedData.result);
+                } else {
+                    showQuestion(savedData.question, savedData.question_number || 1);
+                }
+                return;
+            }
+        } catch (error) {
+            // Если старую сессию восстановить нельзя, ниже будет создана новая.
+        }
+        try { sessionStorage.removeItem(sessionStorageKey); } catch (error) {}
+    }
+
     var requirements;
     try {
         requirements = JSON.parse(sessionStorage.getItem(contextKey) || "null");
@@ -104,6 +129,7 @@ async function startInterview() {
         var data = await response.json();
         if (!response.ok || data.error) throw new Error(data.error || "Не удалось начать тренировку.");
         sessionId = data.session_id;
+        try { sessionStorage.setItem(sessionStorageKey, sessionId); } catch (error) {}
         showQuestion(data.question, data.question_number || 1);
     } catch (error) {
         qNo.textContent = "Тренировка не начата";
@@ -251,6 +277,7 @@ nextBtn.addEventListener("click", function () {
     showQuestion(pendingQuestion, number);
 });
 document.getElementById("restartBtn").addEventListener("click", function () {
+    try { sessionStorage.removeItem(sessionStorageKey); } catch (error) {}
     window.location.reload();
 });
 

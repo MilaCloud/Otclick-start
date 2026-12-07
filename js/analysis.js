@@ -16,7 +16,10 @@ var requestVersion = 0;
 var interviewContextKey = "fitly_interview_requirements";
 
 function clearInterviewContext() {
-    try { sessionStorage.removeItem(interviewContextKey); } catch (error) {}
+    try {
+        sessionStorage.removeItem(interviewContextKey);
+        sessionStorage.removeItem("fitly_interview_session_id");
+    } catch (error) {}
 }
 
 [resume, vacancy].forEach(function (field) {
@@ -128,7 +131,8 @@ function renderResult(data) {
     document.getElementById("analysisSummaryLine").textContent =
         "Из вакансии извлечено требований: " + data.summary.total + ". Оценка рассчитана по найденным подтверждениям в резюме.";
     document.getElementById("analysisScoreMethod").textContent = data.score_method || "Баллы рассчитываются на основании статуса каждого требования.";
-    document.getElementById("analysisNotice").textContent = data.notice || "";
+    var saveNotice = data.history_id ? "Результат сохранён в базе данных." : "";
+    document.getElementById("analysisNotice").textContent = [data.notice || "", saveNotice].filter(Boolean).join(" ");
     renderCounts(data.summary);
     renderRequirements(data.requirements);
     renderRecommendations(data.recommendations || []);
