@@ -2,6 +2,10 @@
 import re
 
 from .. import api_client
+from .levels import (
+    LEVEL_LABELS, LEVEL_ORDER, assess, evidence_kind, is_skill_list as _is_skill_list,
+    required_level, stated_level,
+)
 from .requirements import clean_candidate
 from .result import build_analysis_result
 from .text import norm
@@ -66,13 +70,50 @@ def _validated_importance(vacancy, source_quote, model_importance):
     return fallback
 
 
-def analyze_with_ai(resume, vacancy):
-    instructions = """Ты — эксперт по анализу резюме. Сопоставь резюме и вакансию строго по текстам.
+AI_INSTRUCTIONS = """Ты — строгий эксперт по анализу резюме. Сопоставь резюме и вакансию только по их текстам. Ничего не додумывай.
 Верни только JSON-объект с ключом requirements — массивом объектов.
-Каждый объект: text (короткое понятное название требования), source_quote (дословная непрерывная цитата из вакансии, подтверждающая, что это именно требование к кандидату), importance (required, preferred или normal), status (covered, partial или missing), evidence_quote (дословная непрерывная цитата из резюме либо пустая строка), reason (краткое объяснение на русском).
+Каждый объект: text (короткое понятное название требования), source_quote (дословная непрерывная цитата из вакансии, подтверждающая, что это именно требование к кандидату), importance (required, preferred или normal), required_level (уровень, который вакансия прямо требует: basic, confident, advanced, либо пустая строка, если уровень не указан), status (covered, partial или missing), evidence_quote (дословная непрерывная цитата из резюме либо пустая строка), evidence_type (practice — в цитате описано, что кандидат делал с навыком; mention — навык только назван, например в списке навыков; none — подтверждения нет), candidate_level (уровень, который резюме указывает прямо: basic, confident, advanced, либо пустая строка), reason (одно-два предложения на русском: на чём основан вывод и чего не хватает).
 Извлекай только требования к кандидату: навыки, опыт, знания, образование, языки, инструменты и компетенции. Не превращай обязанности работодателя, описание компании, условия или преимущества вакансии в требования. Не добавляй знаний и технологий, которых нет в вакансии. Не объединяй несвязанные требования. Разбивай составные требования на отдельные проверяемые пункты: например, «6+ лет общего опыта, из них 2+ года в роли lead» — это два отдельных требования («6+ лет общего опыта» и «2+ года опыта в роли lead»), каждое со своей дословной source_quote из вакансии. Не теряй уточнения, ограничения, числа, уровни и специализации. Сохраняй важные условия, например уровень опыта или владение конкретной технологией.
-Для evidence_quote используй только точный непрерывный фрагмент резюме — не пересказывай своими словами. Если подтверждения нет, status=missing и evidence_quote пустая строка. Если есть лишь косвенное или неполное подтверждение, status=partial. Если есть прямое и достаточное подтверждение, status=covered. Не выдумывай цитаты. source_quote также должен быть дословным фрагментом вакансии.
+Правила статуса:
+- Совпадение ключевого слова — ещё не подтверждение. Оценивай контекст: что именно кандидат делал, где и с каким результатом.
+- covered — цитата прямо и полностью подтверждает требование, включая требуемый уровень, срок или специализацию.
+- partial — навык только упомянут (mention), подтверждена лишь часть составного требования, опыт близкий, но не тот же, или вакансия требует уровень (например, «уверенный»), а резюме его прямо не указывает.
+- missing — подтверждения нет. Тогда evidence_quote — пустая строка, evidence_type — none.
+- Не приписывай кандидату уровень владения, если он прямо не указан в резюме. Описание одной задачи («Писал аналитические запросы в PostgreSQL») подтверждает практическое применение, но не «уверенный» уровень.
+- Если вакансия не требует уровня, не считай отсутствие уровня в резюме недостатком и не пиши об этом в reason.
+- Не выдумывай опыт, квалификацию, сроки и уровень. Близкая технология не заменяет требуемую (MySQL не подтверждает PostgreSQL).
+Для evidence_quote используй только точный непрерывный фрагмент резюме — не пересказывай своими словами. Не выдумывай цитаты. source_quote также должен быть дословным фрагментом вакансии.
 importance=required для явно обязательных условий, preferred для желательных/будет плюсом, normal для остальных. Если требования извлечь нельзя, верни пустой массив."""
+
+
+def _verified_status(requirement, source_quote, evidence, model_status, model_kind):
+    """Проверяет вывод модели правилами: статус можно понизить, но не завысить.
+
+    Возвращает (status, reason_override); reason_override не пуст, если статус понижен.
+    - навык только упомянут (по словам модели или это строка-перечень навыков) — partial;
+    - вакансия требует уверенный/продвинутый уровень, а цитата его прямо не указывает — partial.
+    """
+    if model_status != "covered":
+        return model_status, ""
+    level_text = "%s %s" % (requirement, source_quote)
+    level = required_level(level_text)
+    if model_kind == "mention" or evidence_kind(evidence) == "mention" and _is_skill_list(evidence):
+        _status, reason, _kind = assess(level_text, evidence, "partial")
+        if evidence_kind(evidence) != "mention":
+            reason = "Навык только упомянут в резюме, практическое применение не описано."
+        return "partial", reason
+    if level in ("confident", "advanced"):
+        have = stated_level(evidence)
+        if not have or LEVEL_ORDER[have] < LEVEL_ORDER[level]:
+            return "partial", (
+                "Опыт подтверждён цитатой, но вакансия требует уровень «%s», а в резюме он прямо не указан."
+                % LEVEL_LABELS[level]
+            )
+    return "covered", ""
+
+
+def analyze_with_ai(resume, vacancy):
+    instructions = AI_INSTRUCTIONS
     response = api_client.complete_json(
         instructions,
         {"resume": resume, "vacancy": vacancy},
@@ -101,13 +142,25 @@ importance=required для явно обязательных условий, pre
         evidence = str(item.get("evidence_quote") or "").strip()
         evidence_valid = bool(evidence and _quote_is_present(resume, evidence))
         status = str(item.get("status") or "partial").lower()
+        if status not in ("covered", "partial", "missing"):
+            status = "partial"
+        reason = str(item.get("reason") or "").strip()
         if not evidence_valid or status == "missing":
+            if status != "missing" or not reason:
+                reason = "В резюме нет точного фрагмента, который подтверждает это требование."
             evidence = ""
             status = "missing"
-        elif status not in ("covered", "partial"):
-            status = "partial"
+        else:
+            status, override = _verified_status(
+                text, source_quote, evidence, status,
+                str(item.get("evidence_type") or "").lower(),
+            )
+            if override:
+                reason = override
+        if not reason:
+            reason = ("Подтверждено цитатой из резюме." if status == "covered"
+                      else "Подтверждение неполное.")
         importance = _validated_importance(vacancy, source_quote, item.get("importance"))
-        reason = str(item.get("reason") or "").strip()
         rows.append({
             "requirement": text,
             "status": status,

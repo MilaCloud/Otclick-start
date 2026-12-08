@@ -188,3 +188,49 @@ def parse_multipart(content_type, raw_body, text_fields=(), allow_docx=True):
             "extracted_text": extracted,
         }
     return fields, documents
+
+
+def normalize_input_text(text):
+    """Приводит текст из textarea и из PDF/DOCX к одному виду перед анализом и сохранением.
+
+    Единые переводы строк, без управляющих символов, мягких переносов и неразрывных
+    пробелов, без лишних пустых строк. Если весь текст случайно вставлен дважды подряд
+    (A + A), остаётся одна копия.
+    """
+    value = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
+    value = value.replace("\u00a0", " ").replace("\u00ad", "").replace("\ufeff", "")
+    value = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", value)
+    value = "\n".join(line.rstrip() for line in value.split("\n"))
+    value = re.sub(r"\n{3,}", "\n\n", value).strip()
+    return _drop_whole_repeat(value)
+
+
+def _drop_whole_repeat(value):
+    flat = re.sub(r"\s+", " ", value).strip()
+    if len(flat) < 2:
+        return value
+    half = len(flat) // 2
+    for cut in (half, half + 1, half - 1):
+        first, second = flat[:cut].strip(), flat[cut:].strip()
+        if first and first == second:
+            # Возвращаем первую копию в исходном виде (с переводами строк).
+            words = first.split()
+            pattern = r"\s+".join(re.escape(word) for word in words)
+            match = re.match(r"\s*" + pattern, value)
+            return match.group(0).strip() if match else first
+    return value
+
+
+def resolve_input_text(typed_text, document):
+    """Выбирает ОДИН источник текста: поле ввода или файл, без склейки.
+
+    Заполненное поле (не короче MIN_TEXT_LENGTH) важнее файла — прежний контракт API;
+    иначе берётся текст файла. Оба варианта проходят одну нормализацию.
+    Возвращает (text, source), source — "file" или "text".
+    """
+    from .config import MIN_TEXT_LENGTH
+
+    typed = normalize_input_text(typed_text)
+    if document is not None and len(typed) < MIN_TEXT_LENGTH:
+        return normalize_input_text(document.get("extracted_text", "")), "file"
+    return typed, "text"

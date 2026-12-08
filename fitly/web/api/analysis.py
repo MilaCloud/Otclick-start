@@ -1,7 +1,7 @@
 """Анализ резюме: JSON с текстами или multipart-форма с PDF."""
 from ... import config, database, tracker
 from ...analysis import analyze as run_analysis
-from ...documents import parse_multipart
+from ...documents import normalize_input_text, parse_multipart, resolve_input_text
 from ..request import HttpError
 
 
@@ -10,7 +10,11 @@ def analyze(handler):
         _analyze_upload(handler)
         return
     data = handler.read_json_object()
-    complete_analysis(handler, str(data.get("resume", "")), str(data.get("vacancy", "")))
+    complete_analysis(
+        handler,
+        normalize_input_text(data.get("resume", "")),
+        normalize_input_text(data.get("vacancy", "")),
+    )
 
 
 def complete_analysis(handler, resume, vacancy, uploaded_documents=None):
@@ -61,7 +65,7 @@ def _check_user_quota(handler):
 
 
 def _analyze_upload(handler):
-    """Принимает текст и/или два PDF, извлекает текст и запускает анализ."""
+    """Принимает текст и/или два файла, выбирает один источник для каждого поля и запускает анализ."""
     try:
         raw_body = handler.read_body(
             config.MAX_MULTIPART_SIZE,
@@ -74,15 +78,15 @@ def _analyze_upload(handler):
 
         texts = {}
         for kind, label in (("resume", "резюме"), ("vacancy", "вакансии")):
-            text = fields.get(kind, "")
-            # Текст из textarea важнее файла, если пользователь уже заполнил его вручную.
-            if len(text.strip()) < config.MIN_TEXT_LENGTH and kind in documents:
-                text = documents[kind].get("extracted_text", "")
-                if not text.strip():
-                    raise HttpError(400, (
-                        "Не удалось извлечь текст из файла %s. Возможно, это скан без текстового слоя. "
-                        "Вставьте текст вручную или загрузите PDF с распознаваемым текстом." % label
-                    ))
+            # Один источник на поле: заполненный текст (≥ 80 символов) важнее файла,
+            # иначе берётся текст файла. Поле и файл никогда не склеиваются.
+            # Интерфейс резюме при выбранном файле отправляет поле пустым.
+            text, source = resolve_input_text(fields.get(kind, ""), documents.get(kind))
+            if source == "file" and not text.strip():
+                raise HttpError(400, (
+                    "Не удалось извлечь текст из файла %s. Возможно, это скан без текстового слоя. "
+                    "Вставьте текст вручную или загрузите PDF с распознаваемым текстом." % label
+                ))
             texts[kind] = text
 
         complete_analysis(handler, texts["resume"], texts["vacancy"], documents)

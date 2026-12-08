@@ -152,16 +152,21 @@ def extract_requirements(vacancy):
     return result
 
 
-def requirement_patterns(requirement):
+def requirement_patterns(requirement, implied=False):
     """Возвращает только алиасы, которые буквально встречаются в требовании.
 
     Нельзя переносить остальные алиасы совпавшей группы: для PostgreSQL это
     иначе добавило бы общий шаблон SQL и давало ложные совпадения с MySQL/NoSQL.
+
+    implied=True добавляет алиасы группы, только если в требовании назван сам
+    навык группы (её первый алиас): «SQL» подтверждается запросами в PostgreSQL,
+    а «PostgreSQL» по-прежнему не подтверждается общим «SQL».
     """
     candidate = norm(requirement)
     matches = []
     for aliases in SKILLS.values():
+        group_named = bool(re.search(aliases[0], candidate, re.I))
         for alias in aliases:
-            if re.search(alias, candidate, re.I):
+            if re.search(alias, candidate, re.I) or (implied and group_named):
                 matches.append(alias)
     return list(dict.fromkeys(matches))

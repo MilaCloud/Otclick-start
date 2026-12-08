@@ -1,6 +1,7 @@
 """Анализ без ИИ: поиск подтверждений требований в резюме по правилам."""
 import re
 
+from .levels import LEVEL_WORDS, assess
 from .requirements import requirement_patterns
 from .text import norm, stem
 from .vocabulary import ACTION_WORDS, STOP_WORDS, WORD_RE
@@ -35,7 +36,10 @@ def _evidence_quality(fragment, requirement):
 
 def analyze_requirement(resume, requirement):
     text = requirement["text"]
-    patterns = requirement_patterns(text)
+    # Слова уровня («уверенный», «базовое») — условие к навыку, а не сам навык:
+    # их ищем отдельно в levels.assess, а не как ключевые слова в резюме.
+    skill_text = LEVEL_WORDS.sub("", text).strip() or text
+    patterns = requirement_patterns(skill_text, implied=True)
     hits = []
 
     if patterns:
@@ -48,7 +52,7 @@ def analyze_requirement(resume, requirement):
     # незнакомого сочетания или близкой словоформы.
     if not hits:
         req_tokens = []
-        for match in WORD_RE.finditer(norm(text)):
+        for match in WORD_RE.finditer(norm(skill_text)):
             token = match.group(0)
             if token not in STOP_WORDS and len(token) > 2:
                 normalized = stem(token)
@@ -88,18 +92,13 @@ def analyze_requirement(resume, requirement):
     _quality, evidence = max(evidence_options, key=lambda item: item[0])
     has_context = bool(ACTION_WORDS.search(evidence))
 
-    if coverage >= 0.75 and has_context:
-        status = "covered"
-        reason = "Навык упомянут в описании опыта с конкретным действием."
+    if coverage >= 0.75:
+        # Навык найден: статус и объяснение зависят от контекста и требуемого уровня.
+        status, reason, _kind = assess(text, evidence, "covered" if has_context else "partial")
     elif coverage >= 0.35:
         status = "partial"
-        if coverage >= 0.75:
-            # Навык назван, но только в перечне, без описания того, что с ним делали.
-            reason = ("Навык упомянут, но без описания задачи или результата. "
-                      "Добавьте фразу, что именно вы делали с ним в проекте.")
-        else:
-            reason = ("Найдена только часть формулировки требования (%d%%). "
-                      "Опишите этот опыт ближе к тексту вакансии." % round(coverage * 100))
+        reason = ("Найдена только часть формулировки требования (%d%%). "
+                  "Опишите этот опыт ближе к тексту вакансии." % round(coverage * 100))
     else:
         status = "missing"
         evidence = ""

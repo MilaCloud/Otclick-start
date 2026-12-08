@@ -8,6 +8,11 @@ var resumePdf = document.getElementById("resumePdf");
 var vacancyPdf = document.getElementById("vacancyPdf");
 var resumePdfName = document.getElementById("resumePdfName");
 var vacancyPdfName = document.getElementById("vacancyPdfName");
+var resumePdfClear = document.getElementById("resumePdfClear");
+/* Единое поле резюме: источник — либо текст, либо файл. Набранный текст при выборе
+   файла не теряется: он сохраняется и возвращается в поле, если файл убрать. */
+var resumeTypedText = "";
+var resumePlaceholder = resume.getAttribute("placeholder") || "";
 var result = document.getElementById("analysisResult");
 var recs = document.getElementById("analysisRecs");
 var statusBox = document.getElementById("analysisStatus");
@@ -36,11 +41,38 @@ function updateFileName(input, label) {
     label.textContent = file ? file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " МБ" : "Файл не выбран";
 }
 
+function syncResumeSource() {
+    var file = resumePdf.files && resumePdf.files[0];
+    if (file) {
+        if (!resume.readOnly) resumeTypedText = resume.value;
+        resume.value = "";
+        resume.readOnly = true;
+        resume.required = false;
+        resume.setAttribute("placeholder", "Текст резюме будет извлечён из файла «" + file.name + "». Чтобы вставить текст вручную, уберите файл.");
+    } else {
+        if (resume.readOnly) resume.value = resumeTypedText;
+        resumeTypedText = "";
+        resume.readOnly = false;
+        resume.required = true;
+        resume.setAttribute("placeholder", resumePlaceholder);
+    }
+    if (resumePdfClear) resumePdfClear.hidden = !file;
+    resume.dispatchEvent(new Event("input"));
+}
+
 [[resumePdf, resumePdfName], [vacancyPdf, vacancyPdfName]].forEach(function (pair) {
     pair[0].addEventListener("change", function () {
         updateFileName(pair[0], pair[1]);
+        if (pair[0] === resumePdf) syncResumeSource();
         clearInterviewContext();
     });
+});
+
+if (resumePdfClear) resumePdfClear.addEventListener("click", function () {
+    resumePdf.value = "";
+    updateFileName(resumePdf, resumePdfName);
+    syncResumeSource();
+    resume.focus();
 });
 
 function clearSelectedFiles() {
@@ -48,6 +80,11 @@ function clearSelectedFiles() {
     vacancyPdf.value = "";
     updateFileName(resumePdf, resumePdfName);
     updateFileName(vacancyPdf, vacancyPdfName);
+    resumeTypedText = "";
+    resume.readOnly = false;
+    resume.required = true;
+    resume.setAttribute("placeholder", resumePlaceholder);
+    if (resumePdfClear) resumePdfClear.hidden = true;
 }
 
 O.count(resume, "resumeCount");
@@ -85,8 +122,8 @@ function clearError() {
 }
 
 function statusLabel(value) {
-    if (value === "covered") return { text: "Закрыто", className: "ok" };
-    if (value === "partial") return { text: "Частично", className: "part" };
+    if (value === "covered") return { text: "Подтверждено", className: "ok" };
+    if (value === "partial") return { text: "Частично подтверждено", className: "part" };
     return { text: "Не подтверждено", className: "no" };
 }
 
@@ -169,9 +206,9 @@ function renderRequirements(requirements) {
         } else {
             evidenceCell.textContent = "Явное подтверждение в тексте резюме не найдено.";
         }
-        /* Почему выбран статус: особенно важно для «частично». */
-        if (item.reason && item.status !== "covered") {
-            evidenceCell.appendChild(make("span", "td-reason", "Почему: " + item.reason));
+        /* Основание вывода показываем для каждого статуса, включая «подтверждено». */
+        if (item.reason) {
+            evidenceCell.appendChild(make("span", "td-reason", "Основание: " + item.reason));
         }
         tr.appendChild(evidenceCell);
         rowsBox.appendChild(tr);
@@ -270,7 +307,8 @@ analyzeBtn.addEventListener("click", async function () {
         var requestOptions = { method: "POST" };
         if (resumeFile || vacancyFile) {
             var formData = new FormData();
-            formData.append("resume", resume.value);
+            // Если резюме прикреплено файлом, текстовое поле не отправляем: один источник — без дублей.
+            formData.append("resume", resumeFile ? "" : resume.value);
             formData.append("vacancy", vacancy.value);
             if (resumeFile) formData.append("resume_pdf", resumeFile, resumeFile.name);
             if (vacancyFile) formData.append("vacancy_pdf", vacancyFile, vacancyFile.name);
