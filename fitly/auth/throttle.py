@@ -47,3 +47,35 @@ class LoginThrottle:
         with self._lock:
             for key in keys:
                 self._failures.pop(key, None)
+
+
+class RateLimiter:
+    """Счётчик запросов в скользящем окне: register, analyze, interview, letter.
+
+    hit() учитывает запрос и возвращает, сколько секунд ждать (0 — можно).
+    Отклонённый запрос в окно не засчитывается.
+    """
+
+    def __init__(self, limits):
+        # limits: {"имя": (max_requests, window_seconds)}
+        self.limits = dict(limits)
+        self._hits = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def hit(self, name, key) -> int:
+        if name not in self.limits:
+            return 0
+        max_requests, window = self.limits[name]
+        now = time.monotonic()
+        with self._lock:
+            hits = self._hits[(name, key)]
+            while hits and now - hits[0] > window:
+                hits.popleft()
+            if len(hits) >= max_requests:
+                return int(window - (now - hits[0])) + 1
+            hits.append(now)
+            # Не даём словарю расти бесконечно: чистим пустые ключи при большом размере.
+            if len(self._hits) > 10_000:
+                for stale in [k for k, v in self._hits.items() if not v or now - v[-1] > window]:
+                    self._hits.pop(stale, None)
+        return 0

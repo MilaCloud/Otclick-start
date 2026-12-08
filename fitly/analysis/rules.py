@@ -68,7 +68,8 @@ def analyze_requirement(resume, requirement):
         coverage = 1.0
 
     if not hits:
-        return {"requirement": text, "status": "missing", "evidence": "", "weight": requirement["weight"], "coverage": 0}
+        return {"requirement": text, "status": "missing", "evidence": "", "weight": requirement["weight"],
+                "coverage": 0, "reason": "Упоминание требования в резюме не найдено."}
 
     # Показываем лучшее предложение с совпадением. Если навык сначала
     # перечислен в списке, но дальше описан в проекте, выбираем описание проекта.
@@ -89,11 +90,20 @@ def analyze_requirement(resume, requirement):
 
     if coverage >= 0.75 and has_context:
         status = "covered"
+        reason = "Навык упомянут в описании опыта с конкретным действием."
     elif coverage >= 0.35:
         status = "partial"
+        if coverage >= 0.75:
+            # Навык назван, но только в перечне, без описания того, что с ним делали.
+            reason = ("Навык упомянут, но без описания задачи или результата. "
+                      "Добавьте фразу, что именно вы делали с ним в проекте.")
+        else:
+            reason = ("Найдена только часть формулировки требования (%d%%). "
+                      "Опишите этот опыт ближе к тексту вакансии." % round(coverage * 100))
     else:
         status = "missing"
         evidence = ""
+        reason = "Найдены лишь отдельные слова требования, подтверждения нет."
 
     return {
         "requirement": text,
@@ -101,4 +111,5 @@ def analyze_requirement(resume, requirement):
         "evidence": evidence,
         "weight": requirement["weight"],
         "coverage": round(coverage, 2),
+        "reason": reason,
     }

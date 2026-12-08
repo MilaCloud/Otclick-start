@@ -22,6 +22,7 @@ def create(handler):
     if not job_analysis or not job_analysis.get("analysis_id"):
         raise HttpError(422, "Для этой вакансии ещё нет анализа. Выполните анализ резюме на странице «Анализ резюме».")
 
+    handler.check_rate_limit("letter")
     user = handler.current_user or {}
     handler.send_json(generate_letter(
         job_analysis,

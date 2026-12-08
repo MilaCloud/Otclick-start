@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import re
 from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler
 from urllib.parse import quote, unquote, urlparse
@@ -24,8 +25,39 @@ PRIVATE_EXTENSIONS = (
 PRIVATE_NAMES = {"config", "secrets", "credentials", "settings"}
 PRIVATE_DIRS = {"__pycache__", "instance", "data"}
 
+# Сообщения ValueError, написанные для пользователя, у нас всегда по-русски.
+# Технические («invalid literal for int()…») наружу не уходят.
+_USER_MESSAGE_RE = re.compile(r"[А-Яа-яЁё]")
+
+# Заголовки безопасности для всех ответов. Шрифты грузятся с Google Fonts.
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+))
+SECURITY_HEADERS = (
+    ("Content-Security-Policy", CONTENT_SECURITY_POLICY),
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "same-origin"),
+    ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+)
+
 
 class RequestHandler(SimpleHTTPRequestHandler):
+    # Не раскрываем версию Python в заголовке Server.
+    server_version = "Fitly"
+    sys_version = ""
+    # Медленный клиент не держит поток бесконечно (slowloris).
+    timeout = config.SOCKET_TIMEOUT
+
     def __init__(self, *args, **kwargs):
         # Раздаём только папку static/, а не весь проект.
         super().__init__(*args, directory=config.STATIC_DIR, **kwargs)
@@ -39,6 +71,40 @@ class RequestHandler(SimpleHTTPRequestHandler):
     @property
     def route(self):
         return unquote(urlparse(self.path).path)
+
+    @property
+    def client_ip(self):
+        """IP клиента. За доверенным прокси (FITLY_TRUST_PROXY=1) — из X-Forwarded-For."""
+        if config.TRUST_PROXY:
+            forwarded = self.headers.get("X-Forwarded-For", "")
+            # Последний адрес добавлен нашим прокси, ему и верим.
+            parts = [part.strip() for part in forwarded.split(",") if part.strip()]
+            if parts:
+                return parts[-1][:64]
+        return self.client_address[0]
+
+    def check_rate_limit(self, name, key=None):
+        """429 с Retry-After, если превышен лимит частоты name для пользователя или IP."""
+        key = key or self.user_id or ("ip:" + self.client_ip)
+        wait = self.context.rate_limiter.hit(name, key)
+        if wait:
+            logger.warning("Лимит %s превышен: %s", name, key)
+            raise HttpError(429, "Слишком много запросов. Повторите через %d мин." % max(1, -(-wait // 60)),
+                            retry_after=wait)
+
+    # ---------- заголовки ----------
+
+    def end_headers(self):
+        for name, value in SECURITY_HEADERS:
+            self.send_header(name, value)
+        if config.COOKIE_SECURE:
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        super().end_headers()
+
+    def list_directory(self, path):
+        """Списки файлов в папках static/ не показываем."""
+        self.send_error(404)
+        return None
 
     # ---------- авторизация ----------
 
@@ -87,6 +153,10 @@ class RequestHandler(SimpleHTTPRequestHandler):
 
     def _is_cross_site(self):
         """Защита от CSRF в дополнение к SameSite: чужой Origin не может менять данные."""
+        # Современные браузеры сообщают, откуда пришёл запрос, даже без Origin.
+        fetch_site = (self.headers.get("Sec-Fetch-Site") or "").lower()
+        if fetch_site in {"cross-site", "same-site"}:
+            return True
         origin = self.headers.get("Origin")
         if not origin or origin == "null":
             return origin == "null"
@@ -111,6 +181,8 @@ class RequestHandler(SimpleHTTPRequestHandler):
         for name, value in getattr(self, "_pending_headers", []):
             self.send_header(name, value)
         self._pending_headers = []
+        if status == 429 and isinstance(payload, dict) and payload.get("retry_after"):
+            self.send_header("Retry-After", str(int(payload["retry_after"])))
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -118,7 +190,11 @@ class RequestHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def read_body(self, max_bytes, size_error, size_status=400):
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.close_connection = True
+            raise HttpError(400, "Некорректный заголовок Content-Length.")
         if length <= 0 or length > max_bytes:
             raise HttpError(size_status, size_error)
         self._body_read = True
@@ -176,6 +252,9 @@ class RequestHandler(SimpleHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError) as exc:
             self._discard_unread_body()
             message = str(exc) if isinstance(exc, ValueError) else ""
+            if message and not _USER_MESSAGE_RE.search(message):
+                logger.warning("Техническая ошибка в запросе %s %s: %s", method, self.route, message)
+                message = "Некорректные данные в запросе."
             self.send_json({"error": message or "Некорректный JSON в запросе."}, 400)
         except Exception:
             # Не отдаём пользователю stack trace или внутренние сведения сервера,

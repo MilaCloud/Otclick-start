@@ -16,6 +16,7 @@ def start(handler):
     requirements = data.get("requirements", [])
     if not isinstance(requirements, list) or not requirements:
         raise HttpError(422, "Нет требований для тренировки. Сначала выполните анализ вакансии.")
+    handler.check_rate_limit("interview")
     handler.send_json(handler.context.interview_sessions.start_session(requirements, user_id=handler.user_id))
 
 
@@ -26,6 +27,7 @@ def answer(handler):
     skip = bool(data.get("skip", False))
     if not skip and len(text.strip()) < config.MIN_ANSWER_LENGTH:
         raise HttpError(400, "Ответ должен содержать не менее 30 символов. Можно пропустить вопрос.")
+    handler.check_rate_limit("interview")
     handler.send_json(handler.context.interview_sessions.submit_answer(
         session_id, text, skip=skip, user_id=handler.user_id
     ))

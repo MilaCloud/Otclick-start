@@ -13,6 +13,8 @@ var warningsBox = document.getElementById("letterWarnings");
 var out = document.getElementById("letterOut");
 var meta = document.getElementById("letterMeta");
 var copyBtn = document.getElementById("copyBtn");
+var downloadBtn = document.getElementById("downloadLetterBtn");
+var lastLetterTitle = "";
 var selectedJobKey = "fitly_interview_job_id";
 var jobsById = {};
 var busy = false;
@@ -131,6 +133,8 @@ async function generate() {
         modeHint.textContent = data.notice || "";
         showWarnings(data.warnings);
         copyBtn.disabled = false;
+        downloadBtn.disabled = false;
+        lastLetterTitle = (data.job && data.job.title) || "";
     } catch (error) {
         showError(error.message || "Не удалось сформировать письмо.");
     } finally {
@@ -153,6 +157,9 @@ copyBtn.addEventListener("click", function () {
         var r = document.createRange(); r.selectNodeContents(out);
         var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); done();
     }
+});
+downloadBtn.addEventListener("click", function () {
+    window.Otclick.download("Письмо_" + window.Otclick.safeFileName(lastLetterTitle) + ".txt", out.textContent);
 });
 loadJobs();
 })();

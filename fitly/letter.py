@@ -9,6 +9,7 @@ import logging
 import re
 
 from . import api_client
+from .tracker import DEFAULT_COMPANY
 
 logger = logging.getLogger(__name__)
 
@@ -85,16 +86,18 @@ def select_facts(requirements):
 
 
 def build_template_letter(title, company, facts, name="", tone="business", mention_gap=True):
-    title = _clean(title, 160) or "указанную должность"
-    company = _clean(company, 160) or "вашу компанию"
+    title = _clean(title, 160).rstrip(".") or "указанную должность"
+    company = _clean(company, 160).rstrip(".")
+    # Заглушку трекера «Компания не указана» в текст письма не подставляем.
+    where = " в компании «%s»" % company if company and company != DEFAULT_COMPANY else ""
     paragraphs = ["Здравствуйте!"]
     if tone == "motivated":
         paragraphs.append(
-            "Пишу по поводу вакансии «%s» в компании «%s». Задачи этой роли совпадают "
-            "с направлением, в котором я хочу развиваться." % (title, company)
+            "Пишу по поводу вакансии «%s»%s. Задачи этой роли совпадают "
+            "с направлением, в котором я хочу развиваться." % (title, where)
         )
     else:
-        paragraphs.append("Направляю отклик на вакансию «%s» в компании «%s»." % (title, company))
+        paragraphs.append("Направляю отклик на вакансию «%s»%s." % (title, where))
 
     if facts["confirmed"]:
         lines = ["По ключевым требованиям вакансии у меня есть подтверждённый опыт:"]
@@ -123,7 +126,7 @@ def build_template_letter(title, company, facts, name="", tone="business", menti
 def _ai_letter(title, company, facts, name, tone, mention_gap):
     payload = {
         "vacancy_title": title,
-        "company": company,
+        "company": "" if company == DEFAULT_COMPANY else company,
         "name": name,
         "tone": tone,
         "mention_gap": bool(mention_gap and facts["gap"]),

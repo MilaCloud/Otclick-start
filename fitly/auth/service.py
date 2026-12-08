@@ -1,4 +1,5 @@
 """Бизнес-логика авторизации. Не знает про HTTP: только данные и правила."""
+import logging
 import re
 import secrets
 import uuid
@@ -14,6 +15,8 @@ EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
 MAX_NAME_LENGTH = 80
+
+logger = logging.getLogger(__name__)
 
 INVALID_CREDENTIALS = "Неверный email или пароль."
 
@@ -95,6 +98,7 @@ class AuthService:
         keys = ("ip:" + ip, "email:" + email)
         wait = self.throttle.retry_after(*keys)
         if wait:
+            logger.warning("Вход заблокирован после серии ошибок: email=%s ip=%s", email[:254], ip)
             raise AuthError(429, "Слишком много попыток входа. Повторите через %d мин." % max(1, wait // 60),
                             retry_after=wait)
 
@@ -103,9 +107,10 @@ class AuthService:
         valid = verify_password(str(password or ""), user["password_hash"] if user else DUMMY_HASH)
         if not user or not valid:
             self.throttle.record_failure(*keys)
+            logger.warning("Неудачный вход: email=%s ip=%s", email[:254], ip)
             raise AuthError(401, INVALID_CREDENTIALS)
 
-        self.throttle.reset("email:" + email)
+        self.throttle.reset(*keys)
         return _public(user), self._start_session(user["id"], user_agent)
 
     def logout(self, token: Optional[str]) -> None:
@@ -128,6 +133,14 @@ class AuthService:
             raise AuthError(400, "Новый пароль совпадает с текущим.")
         storage.update_password(self.database_file, user_id, hash_password(new_password))
         storage.delete_other_sessions(self.database_file, user_id, current_token)
+
+    def delete_account(self, user_id: str, password: Any) -> None:
+        """Удаляет аккаунт и все его данные. Требует текущий пароль."""
+        user = storage.get_user(self.database_file, user_id)
+        if not user or not verify_password(str(password or ""), user["password_hash"]):
+            raise AuthError(400, "Пароль указан неверно.")
+        storage.delete_user(self.database_file, user_id)
+        logger.info("Аккаунт %s удалён по запросу пользователя", user_id)
 
     # ---------- сессии ----------
 

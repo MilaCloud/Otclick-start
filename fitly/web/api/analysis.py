@@ -22,6 +22,8 @@ def complete_analysis(handler, resume, vacancy, uploaded_documents=None):
     if len(str(vacancy or "").strip()) < config.MIN_TEXT_LENGTH:
         raise HttpError(400, "Описание вакансии должно содержать не менее 80 символов. Проверьте текст или загрузите PDF с текстовым слоем.")
 
+    _check_user_quota(handler)
+    handler.check_rate_limit("analyze")
     result = run_analysis(resume, vacancy)
     if result.get("error"):
         handler.send_json(result, 422)
@@ -30,22 +32,32 @@ def complete_analysis(handler, resume, vacancy, uploaded_documents=None):
     # Анализ и карточка создаются одной транзакцией: нельзя получить сохранённый
     # анализ без вакансии в трекере или карточку без связанного анализа.
     job_title, job_company = tracker.tracker_fields_from_vacancy(vacancy)
+    # Если анализ запускался из PDF, исходные документы сохраняются в карточке трекера
+    # в той же транзакции. DOCX используется только для текста и не прикрепляется.
+    pdf_documents = {
+        kind: item for kind, item in uploaded_documents.items()
+        if bytes(item.get("file_data") or b"").startswith(b"%PDF-")
+    }
     saved, job = database.save_analysis_with_job(
         resume, vacancy, result, job_title, job_company, "planned", database_file,
-        user_id=handler.user_id,
+        user_id=handler.user_id, documents=pdf_documents,
     )
     result["history_id"] = saved["id"]
     result["saved_at"] = saved["created_at"]
-
-    # Если анализ запускался из PDF, исходные документы сохраняются в карточке трекера.
-    for document_type, item in uploaded_documents.items():
-        database.save_job_document(
-            job["id"], document_type, item["file_name"], item["file_data"],
-            item.get("extracted_text", ""), database_file
-        )
     result["tracker_job"] = tracker.get_job(job["id"], database_file, handler.user_id) or job
     result["tracker_job"]["has_analysis"] = True
     handler.send_json(result)
+
+
+def _check_user_quota(handler):
+    """Один аккаунт не может бесконечно наполнять базу."""
+    database_file = handler.context.database_file
+    if database.count_owned("analyses", handler.user_id, database_file) >= config.MAX_ANALYSES_PER_USER:
+        raise HttpError(409, "Достигнут предел анализов на аккаунт (%d). Удалите старые карточки или аккаунт."
+                        % config.MAX_ANALYSES_PER_USER)
+    if database.count_owned("tracker_jobs", handler.user_id, database_file) >= config.MAX_JOBS_PER_USER:
+        raise HttpError(409, "Достигнут предел карточек в трекере (%d). Удалите ненужные вакансии."
+                        % config.MAX_JOBS_PER_USER)
 
 
 def _analyze_upload(handler):
@@ -68,7 +80,7 @@ def _analyze_upload(handler):
                 text = documents[kind].get("extracted_text", "")
                 if not text.strip():
                     raise HttpError(400, (
-                        "Не удалось извлечь текст из PDF %s. Возможно, это скан без текстового слоя. "
+                        "Не удалось извлечь текст из файла %s. Возможно, это скан без текстового слоя. "
                         "Вставьте текст вручную или загрузите PDF с распознаваемым текстом." % label
                     ))
             texts[kind] = text

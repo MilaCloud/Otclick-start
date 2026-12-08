@@ -126,3 +126,12 @@ def delete_other_sessions(database_file: str, user_id: str, keep_token: Optional
         connection.execute(
             "DELETE FROM auth_sessions WHERE user_id = ? AND token_hash != ?", (user_id, keep)
         )
+
+
+def delete_user(database_file: str, user_id: str) -> None:
+    """Удаляет пользователя, его сессии и все записи. PDF карточек уходят каскадом."""
+    with database.transaction(database_file) as connection:
+        connection.execute("DELETE FROM auth_sessions WHERE user_id = ?", (user_id,))
+        for table in OWNED_TABLES:
+            connection.execute("DELETE FROM %s WHERE user_id = ?" % table, (user_id,))
+        connection.execute("DELETE FROM users WHERE id = ?", (user_id,))

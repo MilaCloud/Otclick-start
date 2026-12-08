@@ -24,6 +24,7 @@ from . import api_client
 QUESTIONS_PER_SESSION = 4
 SESSION_TTL_SECONDS = 60 * 60
 MAX_SESSIONS = 256
+MAX_SESSIONS_PER_USER = 5
 
 _WORD_RE = re.compile(r"[a-zа-яё][a-zа-яё0-9+#.]*", re.I)
 _ACTION_RE = re.compile(
@@ -324,9 +325,10 @@ class InterviewSessionManager:
     """Потокобезопасное хранилище короткоживущих сессий тренировки."""
 
     def __init__(self, ttl_seconds: int = SESSION_TTL_SECONDS, max_sessions: int = MAX_SESSIONS,
-                 storage: Any = None):
+                 storage: Any = None, max_sessions_per_user: int = MAX_SESSIONS_PER_USER):
         self.ttl_seconds = ttl_seconds
         self.max_sessions = max_sessions
+        self.max_sessions_per_user = max_sessions_per_user
         self.storage = storage
         self._sessions: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.RLock()
@@ -343,6 +345,24 @@ class InterviewSessionManager:
             for session in self._sessions.values():
                 if session.get("user_id") is None:
                     session["user_id"] = user_id
+
+    def forget_user(self, user_id: str) -> None:
+        """Убирает из памяти все тренировки пользователя (при удалении аккаунта)."""
+        with self._lock:
+            for session_id in [sid for sid, s in self._sessions.items() if s.get("user_id") == user_id]:
+                self._sessions.pop(session_id, None)
+
+    def _trim_user_sessions(self, user_id: Optional[str]) -> None:
+        """Один пользователь держит не больше max_sessions_per_user тренировок:
+        лишние вытесняются только у него, чужие сессии не трогаются."""
+        if user_id is None:
+            return
+        own = sorted(
+            (sid for sid, s in self._sessions.items() if s.get("user_id") == user_id),
+            key=lambda sid: self._sessions[sid]["created_at"],
+        )
+        while len(own) >= self.max_sessions_per_user:
+            self._sessions.pop(own.pop(0), None)
 
     def _persist_session(self, session_id: str, session: Dict[str, Any]) -> None:
         if self.storage is not None:
@@ -376,6 +396,7 @@ class InterviewSessionManager:
             questions, ai_questions, api_warning = _make_questions(cleaned, session_number), False, ""
 
         with self._lock:
+            self._trim_user_sessions(user_id)
             self._cleanup()
             session_id = uuid.uuid4().hex
             self._sessions[session_id] = {
@@ -535,7 +556,6 @@ class InterviewSessionManager:
                 if tip not in all_improvements:
                     all_improvements.append(tip)
         strongest = sorted(answers, key=lambda item: item["score"], reverse=True)[:2]
-        weakest = sorted(answers, key=lambda item: item["score"])[:2]
 
         return {
             "score": score,
@@ -556,6 +576,7 @@ class InterviewSessionManager:
                     "question_number": item["question_number"],
                     "question": item["question"],
                     "requirement": item["requirement"],
+                    "answer": item.get("answer", ""),
                     "score": item["score"],
                     "level": item["level"],
                     "feedback": item["feedback"],

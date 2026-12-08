@@ -42,3 +42,37 @@ COOKIE_SECURE = _env_flag("FITLY_COOKIE_SECURE", False)
 # Закройте регистрацию, если сервис только для своих.
 ALLOW_REGISTRATION = _env_flag("FITLY_ALLOW_REGISTRATION", True)
 MAX_AUTH_BODY = 10_000
+
+
+def _env_int(name, default):
+    try:
+        return int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+# Сервер: таймаут сокета и предел одновременных запросов (защита от slowloris).
+SOCKET_TIMEOUT = _env_int("FITLY_SOCKET_TIMEOUT", 30)
+MAX_CONCURRENT_REQUESTS = _env_int("FITLY_MAX_CONCURRENT", 32)
+# Сервер стоит за своим прокси (nginx/Caddy): тогда IP клиента берётся из X-Forwarded-For.
+# Включайте, только если порт сервера закрыт снаружи, иначе заголовок можно подделать.
+TRUST_PROXY = _env_flag("FITLY_TRUST_PROXY", False)
+
+# Ограничения частоты запросов: (запросов, окно в секундах) на пользователя или IP.
+RATE_LIMITS = {
+    "register": (5, 60 * 60),       # регистраций с одного IP в час
+    "analyze": (30, 60 * 60),       # анализов на пользователя в час
+    "interview": (60, 60 * 60),     # стартов и ответов тренажёра в час
+    "letter": (30, 60 * 60),        # писем в час
+}
+# Тесты сами создают ограничители, поэтому глобальные лимиты им мешают.
+if _env_flag("FITLY_DISABLE_RATE_LIMITS", False):
+    RATE_LIMITS = {}
+# Сколько данных может накопить один пользователь.
+MAX_JOBS_PER_USER = _env_int("FITLY_MAX_JOBS_PER_USER", 500)
+MAX_ANALYSES_PER_USER = _env_int("FITLY_MAX_ANALYSES_PER_USER", 1000)
+MAX_INTERVIEW_SESSIONS_PER_USER = 5   # незавершённых и свежих тренировок в памяти
+MAX_JOB_FIELD_LENGTH = 160
+# Разбор документа: не дольше стольких секунд и не больше стольких символов текста.
+PDF_PARSE_TIMEOUT = _env_int("FITLY_PDF_PARSE_TIMEOUT", 20)
+MAX_DOCX_XML_SIZE = 20 * 1024 * 1024

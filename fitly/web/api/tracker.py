@@ -30,6 +30,9 @@ def list_jobs(handler):
 
 def create_job(handler):
     data = handler.read_json_object()
+    if database.count_owned("tracker_jobs", handler.user_id, handler.context.database_file) >= config.MAX_JOBS_PER_USER:
+        raise HttpError(409, "Достигнут предел карточек в трекере (%d). Удалите ненужные вакансии."
+                        % config.MAX_JOBS_PER_USER)
     job = database.add_job(
         data.get("title", ""),
         data.get("company", ""),
@@ -137,7 +140,7 @@ def upload_documents(handler, job_id):
         content_type = handler.headers.get("Content-Type", "")
         if not content_type.lower().startswith("multipart/form-data"):
             raise HttpError(415, "Ожидается загрузка PDF-файлов через форму.")
-        _fields, documents = parse_multipart(content_type, raw_body)
+        _fields, documents = parse_multipart(content_type, raw_body, allow_docx=False)
         if not documents:
             raise HttpError(400, "Выберите PDF резюме или PDF вакансии.")
 

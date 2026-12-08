@@ -1,0 +1,28 @@
+# docker compose -f deploy/docker-compose.yml up -d
+# Fitly за Caddy: HTTPS, Secure-cookie, IP клиента из X-Forwarded-For.
+services:
+  fitly:
+    build: ..
+    env_file: ../.env
+    environment:
+      FITLY_COOKIE_SECURE: "1"
+      FITLY_TRUST_PROXY: "1"
+    volumes:
+      - fitly-data:/data
+    restart: unless-stopped
+    expose:
+      - "8000"
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.compose:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    restart: unless-stopped
+    depends_on:
+      - fitly
+volumes:
+  fitly-data:
+  caddy-data:

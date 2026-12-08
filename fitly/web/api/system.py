@@ -1,4 +1,4 @@
-"""Служебные эндпоинты: статус ИИ и история."""
+"""Служебные эндпоинты: статус ИИ, проверка живости и история."""
 from ... import api_client, database
 from ..request import HttpError
 
@@ -10,6 +10,15 @@ def get_status(handler):
         "provider": "rout.my Responses API",
         "model": api_client.model_name() if configured else None,
     })
+
+
+def healthz(handler):
+    """Проверка для Docker и балансировщика: сервер отвечает и база открывается."""
+    try:
+        database.ping(handler.context.database_file)
+    except Exception as exc:
+        raise HttpError(503, "База данных недоступна.") from exc
+    handler.send_json({"status": "ok"})
 
 
 def get_history(handler):

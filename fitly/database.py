@@ -65,6 +65,32 @@ def _ensure_column(connection: sqlite3.Connection, table: str, column: str, ddl:
         connection.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, column, ddl))
 
 
+def ping(database_file: Optional[str] = None) -> None:
+    """Проверяет, что база открывается и отвечает на запрос."""
+    with _database(database_file) as connection:
+        connection.execute("SELECT 1").fetchone()
+
+
+def count_owned(table: str, user_id: Optional[str], database_file: Optional[str] = None) -> int:
+    """Сколько записей таблицы принадлежит пользователю (для лимитов на аккаунт)."""
+    if table not in {"tracker_jobs", "analyses"} or user_id is None:
+        return 0
+    with _database(database_file) as connection:
+        return connection.execute(
+            "SELECT COUNT(*) FROM %s WHERE user_id = ?" % table, (user_id,)
+        ).fetchone()[0]
+
+
+def _validate_job_fields(title: str, company: str) -> Tuple[str, str]:
+    title = str(title or "").strip()
+    company = str(company or "").strip()
+    if not title or not company:
+        raise ValueError("Укажите должность и компанию.")
+    if len(title) > config.MAX_JOB_FIELD_LENGTH or len(company) > config.MAX_JOB_FIELD_LENGTH:
+        raise ValueError("Должность и компания — не длиннее %d символов." % config.MAX_JOB_FIELD_LENGTH)
+    return title, company
+
+
 def initialize(database_file: Optional[str] = None) -> None:
     """Создаёт каталог, таблицы и индексы. Можно вызывать повторно."""
     with _database(database_file) as connection:
@@ -225,10 +251,7 @@ def list_jobs(database_file: Optional[str] = None, user_id: Optional[str] = None
 
 def add_job(title: str, company: str, status: str, database_file: Optional[str] = None,
             user_id: Optional[str] = None) -> Dict[str, Any]:
-    title = str(title).strip()
-    company = str(company).strip()
-    if not title or not company:
-        raise ValueError("Укажите должность и компанию.")
+    title, company = _validate_job_fields(title, company)
     if status not in TRACKER_STATUSES:
         raise ValueError("Выбрана неизвестная категория вакансии.")
 
@@ -302,10 +325,7 @@ def move_job(job_id: str, status: str, database_file: Optional[str] = None) -> O
 def update_job(job_id: str, title: str, company: str, status: Optional[str] = None,
                database_file: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """Редактирует должность, компанию и при необходимости этап вакансии."""
-    title = str(title or "").strip()
-    company = str(company or "").strip()
-    if not title or not company:
-        raise ValueError("Укажите должность и компанию.")
+    title, company = _validate_job_fields(title, company)
     if status is not None and status not in TRACKER_STATUSES:
         raise ValueError("Выбрана неизвестная категория вакансии.")
 
@@ -338,9 +358,7 @@ def update_job(job_id: str, title: str, company: str, status: Optional[str] = No
     return result
 
 
-def save_job_document(job_id: str, document_type: str, file_name: str, file_data: bytes,
-                      extracted_text: str = "", database_file: Optional[str] = None) -> Dict[str, Any]:
-    """Создаёт или заменяет PDF-вложение карточки вакансии."""
+def _prepare_document(document_type: str, file_name: str, file_data: bytes) -> str:
     if document_type not in {"resume", "vacancy"}:
         raise ValueError("Неизвестный тип документа.")
     if not isinstance(file_data, (bytes, bytearray)) or not file_data:
@@ -350,31 +368,41 @@ def save_job_document(job_id: str, document_type: str, file_name: str, file_data
     safe_name = os.path.basename(str(file_name or "document.pdf")).strip()[:240] or "document.pdf"
     if not safe_name.lower().endswith(".pdf"):
         raise ValueError("Разрешены только файлы PDF.")
-    now = datetime.now(timezone.utc).isoformat()
-    document_id = uuid.uuid4().hex
+    return safe_name
+
+
+def _insert_document(connection: sqlite3.Connection, job_id: str, document_type: str,
+                     safe_name: str, file_data: bytes, extracted_text: str) -> Dict[str, Any]:
+    connection.execute(
+        """INSERT INTO tracker_job_documents
+           (id, job_id, document_type, file_name, mime_type, file_size, file_data, extracted_text, uploaded_at)
+           VALUES (?, ?, ?, ?, 'application/pdf', ?, ?, ?, ?)
+           ON CONFLICT(job_id, document_type) DO UPDATE SET
+             id = excluded.id, file_name = excluded.file_name,
+             mime_type = excluded.mime_type, file_size = excluded.file_size,
+             file_data = excluded.file_data, extracted_text = excluded.extracted_text,
+             uploaded_at = excluded.uploaded_at""",
+        (uuid.uuid4().hex, job_id, document_type, safe_name, len(file_data), sqlite3.Binary(file_data),
+         str(extracted_text or "")[:2_000_000], datetime.now(timezone.utc).isoformat()),
+    )
+    row = connection.execute(
+        """SELECT id, job_id, document_type, file_name, mime_type, file_size, uploaded_at,
+                  length(extracted_text) AS extracted_characters
+           FROM tracker_job_documents WHERE job_id = ? AND document_type = ?""",
+        (job_id, document_type),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def save_job_document(job_id: str, document_type: str, file_name: str, file_data: bytes,
+                      extracted_text: str = "", database_file: Optional[str] = None) -> Dict[str, Any]:
+    """Создаёт или заменяет PDF-вложение карточки вакансии."""
+    safe_name = _prepare_document(document_type, file_name, file_data)
     with _database(database_file) as connection:
         exists = connection.execute("SELECT 1 FROM tracker_jobs WHERE id = ?", (job_id,)).fetchone()
         if not exists:
             return None
-        connection.execute(
-            """INSERT INTO tracker_job_documents
-               (id, job_id, document_type, file_name, mime_type, file_size, file_data, extracted_text, uploaded_at)
-               VALUES (?, ?, ?, ?, 'application/pdf', ?, ?, ?, ?)
-               ON CONFLICT(job_id, document_type) DO UPDATE SET
-                 id = excluded.id, file_name = excluded.file_name,
-                 mime_type = excluded.mime_type, file_size = excluded.file_size,
-                 file_data = excluded.file_data, extracted_text = excluded.extracted_text,
-                 uploaded_at = excluded.uploaded_at""",
-            (document_id, job_id, document_type, safe_name, len(file_data), sqlite3.Binary(file_data),
-             str(extracted_text or "")[:2_000_000], now),
-        )
-        row = connection.execute(
-            """SELECT id, job_id, document_type, file_name, mime_type, file_size, uploaded_at,
-                      length(extracted_text) AS extracted_characters
-               FROM tracker_job_documents WHERE job_id = ? AND document_type = ?""",
-            (job_id, document_type),
-        ).fetchone()
-    return dict(row) if row else None
+        return _insert_document(connection, job_id, document_type, safe_name, file_data, extracted_text)
 
 
 def get_job_document(job_id: str, document_type: str,
@@ -485,12 +513,22 @@ def save_analysis(resume: str, vacancy: str, result: Dict[str, Any],
 def save_analysis_with_job(resume: str, vacancy: str, result: Dict[str, Any],
                            title: str, company: str, status: str = "planned",
                            database_file: Optional[str] = None,
-                           user_id: Optional[str] = None) -> Tuple[Dict[str, str], Dict[str, Any]]:
-    """Атомарно сохраняет анализ и связанную с ним карточку вакансии."""
-    title = str(title or "").strip()
-    company = str(company or "").strip()
+                           user_id: Optional[str] = None,
+                           documents: Optional[Dict[str, Dict[str, Any]]] = None,
+                           ) -> Tuple[Dict[str, str], Dict[str, Any]]:
+    """Атомарно сохраняет анализ, карточку вакансии и её PDF.
+
+    documents: {"resume"|"vacancy": {"file_name", "file_data", "extracted_text"}}.
+    Если PDF не сохранится, не сохранятся и анализ с карточкой.
+    """
+    title = str(title or "").strip()[:config.MAX_JOB_FIELD_LENGTH]
+    company = str(company or "").strip()[:config.MAX_JOB_FIELD_LENGTH]
     if not title or not company:
         raise ValueError("Укажите должность и компанию.")
+    prepared = {
+        kind: (_prepare_document(kind, item["file_name"], item["file_data"]), item)
+        for kind, item in (documents or {}).items()
+    }
     if status not in TRACKER_STATUSES:
         raise ValueError("Выбрана неизвестная категория вакансии.")
 
@@ -521,6 +559,9 @@ def save_analysis_with_job(resume: str, vacancy: str, result: Dict[str, Any],
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (analysis_id, created_at, str(resume), str(vacancy), result_json, job_id, user_id),
         )
+        for kind, (safe_name, item) in prepared.items():
+            _insert_document(connection, job_id, kind, safe_name, item["file_data"],
+                             item.get("extracted_text", ""))
 
     return {"id": analysis_id, "created_at": created_at}, job
 

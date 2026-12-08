@@ -1,0 +1,15 @@
+# Пример Caddy перед Fitly: HTTPS с автоматическим сертификатом Let's Encrypt.
+# Замените fitly.example.ru на свой домен. Fitly запускайте с
+#   FITLY_HOST=127.0.0.1 FITLY_COOKIE_SECURE=1 FITLY_TRUST_PROXY=1
+# и не открывайте порт 8000 наружу: иначе X-Forwarded-For можно подделать.
+fitly.example.ru {
+	encode gzip
+	# Чуть больше лимита сервера (2 PDF по 10 МБ), остальное отсекается сразу.
+	request_body {
+		max_size 21MB
+	}
+	reverse_proxy 127.0.0.1:8000 {
+		# Caddy перезаписывает заголовок адресом клиента: последний элемент — настоящий IP.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

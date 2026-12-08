@@ -169,6 +169,10 @@ function renderRequirements(requirements) {
         } else {
             evidenceCell.textContent = "Явное подтверждение в тексте резюме не найдено.";
         }
+        /* Почему выбран статус: особенно важно для «частично». */
+        if (item.reason && item.status !== "covered") {
+            evidenceCell.appendChild(make("span", "td-reason", "Почему: " + item.reason));
+        }
         tr.appendChild(evidenceCell);
         rowsBox.appendChild(tr);
     });
@@ -307,4 +311,6 @@ analyzeBtn.addEventListener("click", async function () {
         }
     }
 });
+var printReportBtn = document.getElementById("printReportBtn");
+if (printReportBtn) printReportBtn.addEventListener("click", function () { window.print(); });
 })();

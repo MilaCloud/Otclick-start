@@ -15,6 +15,7 @@ def _auth_error(exc):
 
 def register(handler):
     data = _read(handler)
+    handler.check_rate_limit("register", "ip:" + handler.client_ip)
     try:
         user, token, claimed = handler.context.auth.register(
             data.get("email"), data.get("password"), data.get("name", ""),
@@ -33,7 +34,7 @@ def login(handler):
     try:
         user, token = handler.context.auth.login(
             data.get("email"), data.get("password"),
-            ip=handler.client_address[0],
+            ip=handler.client_ip,
             user_agent=handler.headers.get("User-Agent", ""),
         )
     except AuthError as exc:
@@ -62,3 +63,16 @@ def change_password(handler):
     except AuthError as exc:
         raise _auth_error(exc) from exc
     handler.send_json({"ok": True, "notice": "Пароль изменён. Остальные устройства вышли из аккаунта."})
+
+
+def delete_account(handler):
+    """Удаляет аккаунт и все данные пользователя. Нужен текущий пароль."""
+    data = _read(handler)
+    user_id = handler.current_user["id"]
+    try:
+        handler.context.auth.delete_account(user_id, data.get("password"))
+    except AuthError as exc:
+        raise _auth_error(exc) from exc
+    handler.context.interview_sessions.forget_user(user_id)
+    handler.clear_session_cookie()
+    handler.send_json({"ok": True, "notice": "Аккаунт и все данные удалены."})

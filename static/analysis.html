@@ -68,14 +68,14 @@
 </div>
 <div class="analysis-file-fields" aria-label="Загрузка PDF-документов">
 <div class="field">
-<label for="resumePdf">Загрузить резюме (PDF)</label>
-<input type="file" id="resumePdf" accept=".pdf,application/pdf" aria-describedby="resumePdfHint resumePdfName">
-<span class="hint" id="resumePdfHint">До 10 МБ. Для автоматического извлечения текста нужен PDF с текстовым слоем.</span>
+<label for="resumePdf">Загрузить резюме (PDF или DOCX)</label>
+<input type="file" id="resumePdf" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="resumePdfHint resumePdfName">
+<span class="hint" id="resumePdfHint">До 10 МБ. PDF нужен с текстовым слоем; DOCX читается целиком, в трекер прикрепляется только PDF.</span>
 <span class="file-current" id="resumePdfName" aria-live="polite">Файл не выбран</span>
 </div>
 <div class="field">
-<label for="vacancyPdf">Загрузить вакансию (PDF)</label>
-<input type="file" id="vacancyPdf" accept=".pdf,application/pdf" aria-describedby="vacancyPdfHint vacancyPdfName">
+<label for="vacancyPdf">Загрузить вакансию (PDF или DOCX)</label>
+<input type="file" id="vacancyPdf" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="vacancyPdfHint vacancyPdfName">
 <span class="hint" id="vacancyPdfHint">До 10 МБ. Можно загрузить полное описание вакансии.</span>
 <span class="file-current" id="vacancyPdfName" aria-live="polite">Файл не выбран</span>
 </div>
@@ -91,7 +91,7 @@
 <div class="panel" id="analysisResult" hidden>
 <div class="panel-head">
 <div><h2>Матрица требований</h2><p id="analysisSummaryLine">Результат будет сформирован по тексту вакансии.</p></div>
-<button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Сохранить отчёт</button>
+<button class="btn btn-ghost btn-sm" type="button" id="printReportBtn">Сохранить отчёт</button>
 </div>
 <div class="result-top">
 <div class="score-box">

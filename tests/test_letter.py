@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)
-from fitly import api_client, database, letter
+from fitly import api_client, letter
 from fitly.context import AppContext
 from fitly.web import create_server
 from tests.test_auth import Client

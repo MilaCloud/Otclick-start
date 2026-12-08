@@ -2,7 +2,6 @@ import json
 import os
 import sqlite3
 import tempfile
-import time
 import unittest
 
 import tests  # noqa: F401  изолирует тесты от локального .env (см. tests/__init__.py)

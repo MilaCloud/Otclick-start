@@ -207,4 +207,33 @@
   }
 
   load();
+/* Удаление аккаунта: подтверждение паролем и диалогом браузера. */
+var deleteForm = document.getElementById("deleteAccountForm");
+if (deleteForm) {
+  deleteForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var errorBox = document.getElementById("deleteAccountError");
+    var button = document.getElementById("deleteAccountBtn");
+    var password = document.getElementById("deletePassword").value;
+    errorBox.hidden = true;
+    if (!password) return;
+    if (!window.confirm("Удалить аккаунт и все данные без возможности восстановления?")) return;
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/auth/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: password })
+      });
+      var data = {};
+      try { data = await response.json(); } catch (_error) { /* пустой ответ */ }
+      if (!response.ok) throw new Error(data.error || "Не удалось удалить аккаунт.");
+      window.location.assign("/index.html");
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+      button.disabled = false;
+    }
+  });
+}
 })();

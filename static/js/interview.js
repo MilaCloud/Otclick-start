@@ -300,7 +300,32 @@ function addBreakdown(result) {
     });
 }
 
+var lastResult = null;
+
+/* Текстовый отчёт тренировки для скачивания. */
+function reportText(result) {
+    var lines = ["Отчёт тренировки собеседования (Fitly)", ""];
+    lines.push("Итог: " + result.score + "/100" + (result.rating ? " — " + result.rating : ""));
+    if (result.recommendation) lines.push(result.recommendation);
+    lines.push("");
+    (result.answers || []).forEach(function (item) {
+        lines.push("Вопрос " + item.question_number + ": " + item.question);
+        lines.push("Требование: " + item.requirement);
+        lines.push("Ответ: " + (item.skipped ? "(пропущен)" : item.answer));
+        lines.push("Оценка: " + item.score + "/100" + (item.feedback ? ". " + item.feedback : ""));
+        lines.push("");
+    });
+    if ((result.focus_areas || []).length) {
+        lines.push("Что улучшить:");
+        result.focus_areas.forEach(function (text) { lines.push("— " + text); });
+        lines.push("");
+    }
+    if (result.notice) lines.push(result.notice);
+    return lines.join("\n");
+}
+
 function renderFinalResult(result) {
+    lastResult = result || null;
     if (!result) {
         showError("Четвёртый ответ принят, но сервер не вернул итоговый результат.");
         return;
@@ -357,6 +382,9 @@ nextBtn.addEventListener("click", function () {
 });
 startButton.addEventListener("click", startInterview);
 jobSelect.addEventListener("change", function () { selectJob(jobSelect.value); });
+document.getElementById("downloadReportBtn").addEventListener("click", function () {
+    if (lastResult) window.Otclick.download("Отчёт_тренировки.txt", reportText(lastResult));
+});
 document.getElementById("restartBtn").addEventListener("click", function () {
     window.location.reload();
 });

@@ -3,6 +3,7 @@
 Переменные, уже заданные в окружении, не перезаписываются.
 """
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -17,7 +18,10 @@ def load_dotenv() -> None:
         try:
             dotenv_text = raw_data.decode("utf-8-sig")
         except UnicodeDecodeError:
-            # На Windows .env иногда сохраняют в ANSI/Windows-1251.
+            # На Windows .env иногда сохраняют в ANSI/Windows-1251. Логирование ещё
+            # не настроено, поэтому предупреждение уходит прямо в stderr.
+            sys.stderr.write("WARNING: файл .env не в UTF-8, читаем как Windows-1251. "
+                             "Пересохраните его в UTF-8, чтобы ключи не исказились.\n")
             try:
                 dotenv_text = raw_data.decode("cp1251")
             except UnicodeDecodeError:

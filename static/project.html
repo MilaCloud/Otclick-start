@@ -134,14 +134,14 @@
 <h3>Технологический стек</h3>
 <div class="table-scroll">
 <table>
-<thead><tr><th scope="col">Компонент</th><th scope="col">Технологии</th><th scope="col">Назначение</th></tr></thead>
+<thead><tr><th scope="col">Компонент</th><th scope="col">План</th><th scope="col">Реализовано в MVP</th></tr></thead>
 <tbody>
-<tr><td><strong>Frontend</strong></td><td>HTML, CSS, JavaScript или React</td><td>Формы ввода и страницы результатов.</td></tr>
-<tr><td><strong>Backend</strong></td><td>Python, FastAPI</td><td>API и логика обработки запросов.</td></tr>
-<tr><td><strong>ИИ</strong></td><td>API языковой модели</td><td>Извлечение требований, сопоставление, рекомендации.</td></tr>
-<tr><td><strong>База данных</strong></td><td>SQLite, далее PostgreSQL</td><td>Пользователи, вакансии, анализы, статусы.</td></tr>
-<tr><td><strong>Документы</strong></td><td>python-docx, PyMuPDF</td><td>Извлечение текста из DOCX и PDF.</td></tr>
-<tr><td><strong>Развёртывание</strong></td><td>Облачный сервер</td><td>Доступ к демонстрационной версии.</td></tr>
+<tr><td><strong>Frontend</strong></td><td>HTML, CSS, JavaScript или React</td><td>HTML, CSS и JavaScript без фреймворков.</td></tr>
+<tr><td><strong>Backend</strong></td><td>Python, FastAPI</td><td>Python, стандартный <code>http.server</code>: запуск одной командой без лишних зависимостей.</td></tr>
+<tr><td><strong>ИИ</strong></td><td>API языковой модели</td><td>rout.my (Responses API); без ключа — встроенные правила.</td></tr>
+<tr><td><strong>База данных</strong></td><td>SQLite, далее PostgreSQL</td><td>SQLite; резервная копия без остановки — <code>scripts/backup_db.py</code>.</td></tr>
+<tr><td><strong>Документы</strong></td><td>python-docx, PyMuPDF</td><td>PDF через <code>pypdf</code>, DOCX средствами стандартной библиотеки.</td></tr>
+<tr><td><strong>Развёртывание</strong></td><td>Облачный сервер</td><td>Dockerfile и пример Caddy с HTTPS; облачной демо-версии пока нет.</td></tr>
 </tbody>
 </table>
 </div>

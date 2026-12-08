@@ -30,6 +30,22 @@ if (err) err.classList.toggle("is-shown", show);
 field.classList.toggle("is-invalid", show);
 field.setAttribute("aria-invalid", show ? "true" : "false");
 },
+/* сохраняет текст файлом: письмо, отчёт тренажёра */
+download: function (fileName, text) {
+var blob = new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" });
+var url = URL.createObjectURL(blob);
+var link = document.createElement("a");
+link.href = url;
+link.download = fileName;
+document.body.appendChild(link);
+link.click();
+link.remove();
+setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+},
+/* имя файла без запрещённых символов */
+safeFileName: function (text) {
+return String(text || "").replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "fitly";
+},
 /* перезапускает css-анимацию через снятие и повторное добавление класса */
 replay: function (el, cls) {
 el.classList.remove(cls);

@@ -11,6 +11,32 @@ def get_job(job_id, database_file, user_id=None):
     return next((job for job in database.list_jobs(database_file, user_id) if job["id"] == job_id), None)
 
 
+LEGAL_FORMS = r"(?:ООО|ОАО|ЗАО|ПАО|АО|НКО|ИП|ГК|LLC|Ltd\.?|Inc\.?|GmbH|Corp\.?)"
+_COMPANY_SPLIT_PATTERNS = (
+    # «Python-разработчик в компании Ромашка», «Аналитик в ООО Ромашка»
+    re.compile(r"^(?P<title>.+?)\s+в\s+(?:компани[июя]\s+)?(?P<company>(?:%s\s+)?[«\"]?[A-ZА-ЯЁ].*)$" % LEGAL_FORMS),
+    # «Python-разработчик, ООО Ромашка», «Аналитик — Example Ltd.»
+    re.compile(r"^(?P<title>.+?)\s*(?:,|\s[—–-]\s|\s@\s)\s*(?P<company>.*\b%s(?:\s.*)?|%s.*)$" % (LEGAL_FORMS, LEGAL_FORMS)),
+)
+
+
+def split_title_company(text):
+    """Отделяет компанию от должности в строке вида «Python-разработчик, ООО Ромашка».
+
+    Срабатывает только при явной организационно-правовой форме или «в компании …»,
+    иначе возвращает (text, "").
+    """
+    text = str(text or "").strip()
+    for pattern in _COMPANY_SPLIT_PATTERNS:
+        match = pattern.match(text)
+        if match:
+            title = match.group("title").strip(" \t,—–-")
+            company = match.group("company").strip(" \t,.—–-")
+            if title and company:
+                return title, company
+    return text, ""
+
+
 def tracker_fields_from_vacancy(vacancy):
     """Best-effort extraction of a vacancy title and employer for the tracker."""
     lines = [re.sub(r"\s+", " ", line).strip() for line in str(vacancy or "").splitlines()]
@@ -56,6 +82,9 @@ def tracker_fields_from_vacancy(vacancy):
             if candidate and len(candidate) <= 160 and not section_pattern.match(candidate):
                 title = candidate
                 break
+
+    if title and not company:
+        title, company = split_title_company(title)
 
     title = (title or "Вакансия после анализа")[:160]
     company = (company or DEFAULT_COMPANY)[:160]

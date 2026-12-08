@@ -12,6 +12,7 @@ HEX_ID = r"([a-fA-F0-9]{32})"
 ROUTES = {
     "GET": [
         (r"/api/status", system.get_status),
+        (r"/healthz", system.healthz),
         (r"/api/auth/me", auth.me),
         (r"/api/history", system.get_history),
         (r"/api/dashboard", system.get_dashboard),
@@ -25,6 +26,7 @@ ROUTES = {
         (r"/api/auth/login", auth.login),
         (r"/api/auth/logout", auth.logout),
         (r"/api/auth/password", auth.change_password),
+        (r"/api/auth/delete", auth.delete_account),
         (r"/api/analyze", analysis.analyze),
         (r"/api/tracker/jobs", tracker.create_job),
         (r"/api/tracker/jobs/%s/documents" % HEX_ID, tracker.upload_documents),
@@ -41,7 +43,7 @@ ROUTES = {
 }
 
 # Эндпоинты, доступные без входа.
-PUBLIC = {system.get_status, auth.register, auth.login, auth.logout}
+PUBLIC = {system.get_status, system.healthz, auth.register, auth.login, auth.logout}
 
 # HTML-страницы продукта: без входа сервер перенаправляет на /login.html.
 # Главная (index.html) и описание проекта (project.html) остаются открытыми.

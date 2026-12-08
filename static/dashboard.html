@@ -59,6 +59,17 @@
 <a class="btn btn-primary" href="analysis.html">Проверить новую вакансию</a>
 </div>
 </div>
+<div class="panel danger-zone">
+<div class="panel-head">
+<div><h2>Удалить аккаунт</h2><p>Будут удалены аккаунт, все анализы, карточки трекера с PDF и тренировки. Отменить нельзя.</p></div>
+</div>
+<form id="deleteAccountForm" autocomplete="off">
+<label class="sr-only" for="deletePassword">Текущий пароль</label>
+<input type="password" id="deletePassword" placeholder="Текущий пароль для подтверждения" autocomplete="current-password" required maxlength="128">
+<button class="btn btn-danger" type="submit" id="deleteAccountBtn">Удалить аккаунт</button>
+</form>
+<p class="dash-notice" id="deleteAccountError" role="alert" hidden></p>
+</div>
 </div>
 </main>
 <footer>
