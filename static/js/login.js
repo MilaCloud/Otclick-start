@@ -82,6 +82,12 @@ form.addEventListener("submit", async function (event) {
       showMessage(data.error || "Не удалось выполнить запрос. Повторите попытку.");
       return;
     }
+    /* Шапка следующей страницы рисуется сразу с именем, без сдвига (кэш читает js/auth.js). */
+    try {
+      if (data.user && data.user.email) {
+        localStorage.setItem("fitly_header_user", JSON.stringify({ name: data.user.name || "", email: data.user.email }));
+      }
+    } catch (_error) { /* без localStorage шапка дорисуется после ответа сервера */ }
     window.location.replace(nextUrl());
   } catch (error) {
     showMessage("Сервер недоступен. Проверьте, что приложение запущено.");

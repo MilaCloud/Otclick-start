@@ -228,6 +228,7 @@ if (deleteForm) {
       var data = {};
       try { data = await response.json(); } catch (_error) { /* пустой ответ */ }
       if (!response.ok) throw new Error(data.error || "Не удалось удалить аккаунт.");
+      try { localStorage.removeItem("fitly_header_user"); } catch (_error) { /* кэш шапки очистит auth.js */ }
       window.location.assign("/index.html");
     } catch (error) {
       errorBox.textContent = error.message;

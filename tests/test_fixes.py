@@ -1,6 +1,7 @@
 """Регрессионные тесты исправлений: ввод резюме, уровни навыков, матрица ИИ, письмо."""
 import json
 import os
+import re
 import sqlite3
 import tempfile
 import threading
@@ -298,9 +299,24 @@ class ShortLetterTests(unittest.TestCase):
         self.assertIn("Apache Airflow", text)
 
     def test_prompt_has_strict_limits(self):
-        for marker in ("400–1000 символов", "СТРУКТУРА", "ЗАПРЕЩЕНО", "Не пересказывай резюме",
-                       "Не добавляй опыт"):
+        for marker in ("СТРУКТУРА", "ЗАПРЕЩЕНО", "Не пересказывай резюме", "Не добавляй опыт"):
             self.assertIn(marker, letter.AI_INSTRUCTIONS)
+
+    def test_prompt_and_validation_use_same_length_range(self):
+        expected = "%d–%d символов" % (letter.MIN_AI_LETTER_LENGTH, letter.MAX_AI_LETTER_LENGTH)
+        self.assertIn(expected, letter.AI_INSTRUCTIONS)
+        # Других диапазонов «N–M символов» в промпте быть не должно.
+        self.assertEqual(re.findall(r"\d+–\d+ символов", letter.AI_INSTRUCTIONS), [expected])
+
+    def test_validation_accepts_bounds_and_rejects_outside(self):
+        def body(size):
+            return "Здравствуйте!\n\n" + "ф" * (size - len("Здравствуйте!\n\n"))
+
+        for size in (letter.MIN_AI_LETTER_LENGTH, letter.MAX_AI_LETTER_LENGTH):
+            self.assertEqual(len(letter._validate_ai_letter(body(size))), size)
+        for size in (letter.MIN_AI_LETTER_LENGTH - 1, letter.MAX_AI_LETTER_LENGTH + 1):
+            with self.assertRaises(api_client.APIClientError):
+                letter._validate_ai_letter(body(size))
 
     def run_ai(self, text):
         with patch.object(api_client, "is_configured", return_value=True), \

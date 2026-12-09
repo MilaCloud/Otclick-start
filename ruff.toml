@@ -1,5 +1,5 @@
 # Базовые проверки: ошибки и неиспользуемый код. Стиль строк не навязываем.
-target-version = "py39"
+target-version = "py310"
 line-length = 140
 
 [lint]

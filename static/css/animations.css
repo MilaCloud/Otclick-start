@@ -38,12 +38,31 @@ a.card:hover{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
 .letter-out.is-ready{animation:fade-in .3s ease-out}
 .timer.is-running{color:var(--primary-dark)}
 .timer.is-over{color:var(--risk)}
+/* блок пользователя в шапке, если он пришёл с сервера позже первой отрисовки */
+.nav-user.is-entering{animation:fade-in .2s var(--ease)}
+/* Переходы между страницами: кросс-документные View Transitions (Chrome/Edge 126+, Safari 18.2+).
+   Браузер снимает старую и новую страницу и плавно меняет одну на другую, маршрутизация остаётся
+   обычной. Шапка вынесена в отдельный слой с одним именем на всех страницах: у слоя совпадают
+   положение и размер, поэтому он стоит на месте, меняется только подсветка текущего пункта.
+   Анимируются только opacity и transform. */
+@view-transition{navigation:auto}
+.header{view-transition-name:site-header}
+::view-transition-group(site-header){animation-duration:.2s}
+::view-transition-old(root){animation:page-out .14s ease-out both}
+::view-transition-new(root){animation:page-in .24s var(--ease) both}
+@keyframes page-out{to{opacity:0}}
+@keyframes page-in{from{opacity:0;transform:translateY(6px)}}
+/* Браузеры без кросс-документных переходов: мягко проявляем только содержимое (класс ставит js/common.js). */
+.page-fade main{animation:fade-in .2s ease-out}
 /* модальное окно */
 dialog[open]{animation:dialog-in .22s var(--ease)}
 dialog[open]::backdrop{animation:fade-in .22s ease-out}
 /* уважение к настройкам пользователя */
 @media(prefers-reduced-motion:reduce){
 html{scroll-behavior:auto}
+.page-fade main{animation:none}
 *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 .preview:hover,.job:hover{transform:none}
 }
+/* при отключённых анимациях страницы меняются мгновенно, без снимков */
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}

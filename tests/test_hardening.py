@@ -291,6 +291,38 @@ class ConcurrencyTests(ServerTestCase):
         else:
             self.fail("Слот не освободился после закрытия соединения")
 
+    def test_reject_threads_are_bounded(self):
+        # Пул для ответов 503 исчерпан: соединение закрывается сразу, новый поток не создаётся.
+        server_side, client_side = socket.socketpair()
+        acquired = 0
+        while self.server._reject_slots.acquire(blocking=False):
+            acquired += 1
+        try:
+            before = threading.active_count()
+            self.server._reject(server_side)
+            self.assertEqual(threading.active_count(), before)
+            client_side.settimeout(2)
+            self.assertEqual(client_side.recv(1024), b"")
+        finally:
+            for _ in range(acquired):
+                self.server._reject_slots.release()
+            client_side.close()
+
+    def test_rejected_client_reads_503_after_sending_request(self):
+        # Запрос клиента дочитывается до закрытия: иначе ОС шлёт RST и клиент не видит 503.
+        server_side, client_side = socket.socketpair()
+        client_side.sendall(b"GET /api/status HTTP/1.1\r\nHost: x\r\n\r\n")
+        self.server._reject(server_side)
+        client_side.settimeout(5)
+        data = b""
+        while True:
+            chunk = client_side.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+        client_side.close()
+        self.assertTrue(data.startswith(b"HTTP/1.1 503"), data)
+
 
 class InterviewCapTests(unittest.TestCase):
     def test_per_user_cap_does_not_evict_others(self):

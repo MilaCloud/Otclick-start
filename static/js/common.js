@@ -1,5 +1,8 @@
 (function () {
 "use strict";
+/* Без кросс-документных View Transitions (см. css/animations.css) содержимое новой страницы
+   просто мягко проявляется. Скрипт стоит в конце body и выполняется до первой отрисовки. */
+if (!("onpagereveal" in window)) document.documentElement.classList.add("page-fade");
 var nav = document.getElementById("nav");
 var menuBtn = document.getElementById("menuBtn");
 if (nav && menuBtn) {

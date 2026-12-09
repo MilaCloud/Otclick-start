@@ -492,3 +492,34 @@ a.card--forest h3{color:var(--lime)}
 .btn-danger { background: #c0392b; color: #fff; border-color: #c0392b; }
 .btn-danger:hover { background: #a93226; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ==========================================================
+   Стабильная шапка: при переходах между страницами она не меняет
+   ни размеров, ни положения, пока меняется содержимое.
+   ========================================================== */
+/* Место под полосу прокрутки зарезервировано всегда: короткие и длинные страницы одной ширины,
+   центрированная шапка не смещается вбок, когда полоса появляется или исчезает. */
+html{scrollbar-gutter:stable}
+.logo,.nav-cta,.menu-btn{flex:none}
+.nav a{white-space:nowrap}
+@media(min-width:861px){
+/* Активный пункт меню жирнее остальных. Невидимая жирная копия подписи (data-label)
+   заранее задаёт пункту ширину жирного текста, поэтому от страницы к странице пункты не сдвигаются. */
+.nav a[data-label]{flex-direction:column;justify-content:center;align-items:center}
+.nav a[data-label]::after{content:attr(data-label);height:0;overflow:hidden;visibility:hidden;font-weight:600;pointer-events:none;user-select:none}
+}
+/* На средних экранах всё в одну строку не помещается: прячем имя (оно остаётся в подсказке
+   кнопки «Выйти»), а ещё уже — дублирующую пункт меню кнопку «Начать анализ» и лишние отступы. */
+@media(min-width:861px) and (max-width:1240px){.nav-user-name{display:none}}
+@media(min-width:861px) and (max-width:1100px){
+.navbar{gap:var(--s3)}
+.nav{gap:0}
+.nav a{padding:0 9px}
+.nav-cta>.btn-primary{display:none}
+.logo{gap:12px}
+}
+/* Колонка с содержимым не растягивается по ширине таблиц: широкие таблицы прокручиваются
+   внутри .table-scroll, а не всей страницей. */
+.work{grid-template-columns:240px minmax(0,1fr)}
+.docs{grid-template-columns:260px minmax(0,1fr)}
+@media(max-width:1024px){.work,.docs{grid-template-columns:minmax(0,1fr)}}
