@@ -93,7 +93,7 @@ function renderUser(user, animate) {
     name.title = user.email;
     var button = document.createElement("button");
     button.type = "button";
-    button.className = "btn btn-ghost btn-sm";
+    button.className = "btn btn-primary btn-sm";
     button.textContent = "Выйти";
     button.title = "Выйти из аккаунта " + user.email;
     button.addEventListener("click", logout);

@@ -1,0 +1,140 @@
+/* ==========================================================
+   Fitly — дизайн-слой по иллюстрации (картинка.png) и SVG из assets/.
+   Палитра: тёмно-зелёный #2A4519, лайм #BBCE72, тёмный #0C1420.
+   Подключается последним; анимации остаются в animations.css.
+   ========================================================== */
+:root{--forest:#2A4519;--lime:#BBCE72;--ink:#0C1420;--lime-soft:#EEF4D6;--mint:#F5F9EC;--card-shadow:0 10px 30px rgba(42,69,25,.12)}
+body{background:var(--mint)}
+/* иконки из assets */
+.ico{display:block;width:20px;height:20px;flex:none}
+.ico-mask{display:inline-block;width:16px;height:16px;flex:none;background-color:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ico-check{--m:url(../assets/icon_checkmark.svg)}
+/* плашки под иконки: каждой иконке — фон, на котором её штрих виден */
+.card-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:10px}
+.card-icon .ico{width:22px;height:22px}
+.card-icon--dark,.card--forest .card-icon--dark{background:var(--ink);border-color:var(--ink)}      /* лайм/белый штрих */
+.card-icon--lime,.card--forest .card-icon--lime{background:var(--lime);border-color:var(--forest)}  /* тёмно-зелёный штрих */
+.head-ico{display:inline-grid;place-items:center;width:44px;height:44px;margin-right:14px;border-radius:12px;vertical-align:-8px;border:1px solid var(--forest)}
+.head-ico .ico{width:24px;height:24px}
+.head-ico--dark{background:var(--ink)}
+.head-ico--lime{background:var(--lime)}
+.head-ico--white{background:#fff}
+.step-ico{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--ink);flex:none}
+.step-ico .ico{width:16px;height:16px}
+.step-ico--light{background:#fff;border:1px solid var(--ink)}
+.aside-link[aria-current="true"] .step-ico{background:var(--lime)}
+.aside-link[aria-current="true"] .step-ico .ico{filter:brightness(0) saturate(100%)}
+.aside-link[aria-current="true"] .step-ico--light{background:#fff}
+.label-ico{display:flex;align-items:center;gap:10px}
+/* главная */
+.hero{background:radial-gradient(60% 80% at 85% 40%,#E3EEBC 0,rgba(227,238,188,0) 70%),var(--mint);border-bottom:1px solid rgba(42,69,25,.18)}
+.hero h1{color:var(--forest)}
+.hero-tags{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0 0 var(--s3);padding:0}
+.hero-tags li{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:8px;background:var(--lime);color:var(--forest);font-weight:600;font-size:15px;box-shadow:0 2px 0 rgba(42,69,25,.18)}
+.hero-tags .ico-check{color:var(--forest)}
+.preview--img{margin:0;padding:0;background:none;border:0;border-radius:14px}
+.preview--img img{display:block;width:100%;height:auto}
+.preview--img:hover{box-shadow:none}
+.card{border-width:2px;border-radius:14px;box-shadow:var(--card-shadow)}
+.section--surface{background:#fff}
+.step{border-radius:40px 40px 20px 20px;box-shadow:var(--card-shadow)}
+.cta{border-width:2px;border-radius:16px;box-shadow:6px 6px 0 var(--forest)}
+/* внутренние страницы */
+.page-head{background:linear-gradient(100deg,var(--lime) 0,#D6E3A3 100%);border-bottom:1px solid var(--forest)}
+.page-head h1{color:var(--forest)}
+.panel{border-radius:14px;box-shadow:var(--card-shadow)}
+.panel--forest{border-color:var(--forest)}
+.aside-box,.aside-note{border-radius:14px}
+.score-box{border-radius:14px;border:2px solid var(--forest)}
+.score-box .score{color:var(--forest)}
+.meter-track{border:1px solid rgba(42,69,25,.25);border-radius:99px}
+.meter-fill{background:linear-gradient(90deg,var(--forest),#97BF39);border-radius:99px}
+.col{border-color:var(--forest);border-radius:14px}
+.job{border-radius:10px}
+.stat{border-radius:14px;box-shadow:var(--card-shadow)}
+.feed-dot{display:grid;place-items:center;width:30px;height:30px;background:var(--ink);border-radius:8px}
+.feed-dot .ico{width:16px;height:16px}
+.timer{color:var(--forest)}
+.cs-opt .cs-check{color:var(--forest)}
+.cs-opt.is-active .cs-check{color:var(--ink)}
+/* вход */
+.auth-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:var(--s5);align-items:center;max-width:1120px;margin:var(--s5) auto}
+.auth-layout .auth-wrap{margin:0;max-width:none}
+.auth-art{margin:0;display:flex;justify-content:center;animation:fade-up .5s var(--ease) both}
+.auth-art img{width:100%;max-width:528px;height:auto}
+.auth-panel{background:#fff;border:2px solid var(--forest);animation:fade-up .5s var(--ease) .1s both}
+.auth-title{font-size:clamp(24px,2.4vw,32px);color:var(--forest);margin:0 0 6px}
+.auth-lede{color:var(--ink);opacity:.8;margin:0 0 var(--s3);font-size:15px}
+.auth-tabs{background:var(--lime-soft)}
+.auth-tab{color:var(--forest);transition:background-color var(--dur),box-shadow var(--dur)}
+.auth-tab[aria-selected=true]{background:var(--forest);color:#fff}
+.auth-panel .btn-primary{background:var(--forest)}
+.auth-panel .btn-primary:hover{background:#1D3211}
+@media(max-width:860px){
+.auth-layout{grid-template-columns:1fr;gap:var(--s3);margin:var(--s3) auto}
+.auth-art img{max-width:300px}
+.head-ico{width:38px;height:38px;margin-right:10px;vertical-align:-6px}
+}
+@media(max-width:560px){.auth-art img{max-width:220px}.hero-tags li{font-size:14px;padding:6px 12px}}
+@media(prefers-reduced-motion:reduce){.auth-art,.auth-panel{animation:none}}
+/* ===== Сверка с PNG-кадрами Figma (figma/*.png): плоские поверхности, фон #EFF3F6, без теней ===== */
+body,.hero,.section,.section--surface{background:#EFF3F6}
+.hero{border-bottom:0}
+.hero h1{color:var(--ink)}
+.hero-tags{display:none}
+.preview,.preview--img{box-shadow:none}
+.card,.step,.stat,.panel{box-shadow:none}
+.card,.panel,.col{border-width:1.5px;border-color:var(--ink)}
+.cta{box-shadow:none;border:3px solid var(--ink);border-radius:10px}
+.page-head{background:#BBCE72;border-bottom:0}
+.page-head h1{color:var(--ink)}
+.head-ico{display:none}
+.panel{border-radius:10px}
+/* вход/регистрация: лаймовая карточка, тёмные вкладки, тёмно-зелёная «волна» справа */
+body:has(.auth-layout) main{position:relative;overflow:hidden;background:#EFF3F6}
+body:has(.auth-layout) main::before{content:"";position:absolute;z-index:0;top:-10%;right:-12%;width:62%;height:130%;background:#29451B;border-radius:55% 0 0 45%/60% 0 0 40%}
+.auth-layout{position:relative;z-index:1;min-height:calc(100vh - 160px);grid-template-columns:minmax(0,460px) minmax(0,1fr)}
+.auth-layout .auth-wrap{order:-1}
+.auth-panel{background:#BBCE72;border:1px solid var(--ink);box-shadow:none;border-radius:10px}
+.auth-title{color:var(--ink)}
+.auth-tabs{background:var(--ink);padding:4px;border-radius:6px}
+.auth-tab{color:#fff}
+.auth-tab[aria-selected=true]{background:#BBCE72;color:var(--ink);box-shadow:none}
+.auth-panel input{background:#fff;border-color:var(--ink)}
+.auth-panel .btn-primary{background:var(--ink)}
+.auth-panel .btn-primary:hover{background:#1c2636}
+@media(max-width:860px){
+body:has(.auth-layout) main::before{top:auto;bottom:-5%;right:-20%;width:140%;height:45%;border-radius:50% 50% 0 0}
+.auth-layout{grid-template-columns:1fr}
+.auth-layout .auth-wrap{order:0}
+}
+
+
+
+
+/* Обязательная отдельная оценка качества резюме */
+.quality-panel{margin-top:var(--s4)}
+.quality-score-box{flex:none;min-width:150px;padding:12px 16px;background:#fff;border:1px solid var(--ink);border-radius:10px}
+.quality-score-box .label{display:block;font-size:12px;color:var(--ink)}
+.quality-score-box strong{display:block;font-family:var(--font-h);font-size:38px;line-height:1.15;color:var(--ink)}
+.quality-score-box small{font-size:14px;font-weight:500;margin-left:3px}
+.quality-status{display:inline-flex;margin-top:5px;padding:4px 8px;border:1px solid var(--ink);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink);background:#fff}
+.quality-status.is-good{background:#e8f1df}
+.quality-status.is-attention{background:#fff2cf}
+.quality-status.is-poor{background:#f8dfd9}
+.quality-summary{margin:0 0 var(--s3);font-weight:600;line-height:1.5}
+.quality-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quality-check{min-width:0;padding:16px;background:#fff;border:1px solid var(--ink);border-radius:10px}
+.quality-check-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.quality-check h3{margin:0;font-size:15px;line-height:1.35;color:var(--ink)}
+.quality-level{flex:none;padding:3px 7px;border:1px solid var(--ink);border-radius:999px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap}
+.quality-level.is-low{background:#e8f1df}
+.quality-level.is-medium{background:#fff2cf}
+.quality-level.is-high{background:#f8dfd9}
+.quality-check p{margin:0;color:var(--ink);font-size:13px;line-height:1.5}
+.quality-evidence{display:grid;gap:5px;margin-top:10px}
+.quality-evidence strong,.quality-recommendation strong{font-size:12px;color:var(--ink)}
+.quality-evidence blockquote{margin:0;padding:8px 10px;background:#f4f5ef;border-left:3px solid #29451B;font-size:12px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.quality-recommendation{margin-top:10px!important;padding-top:9px;border-top:1px solid rgba(12,20,32,.2)}
+.quality-notice{margin:14px 0 0;font-size:12px}
+@media(max-width:640px){.quality-checks{grid-template-columns:1fr}.quality-score-box{min-width:130px;padding:10px}.quality-score-box strong{font-size:30px}}

@@ -8,9 +8,9 @@
     result: "Результат"
   };
   var ICONS = {
-    analysis: '<path d="M5 4h14v16H5z"/><path d="M8 9h8"/>',
-    interview: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>',
-    job: '<path d="m5 12 4 4L19 6"/>'
+    analysis: "assets/icon_analys.svg",
+    interview: "assets/icon_clock.svg",
+    job: "assets/icon_checkmark.svg"
   };
   var TIME_FORMAT = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
   var DAY_FORMAT = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" });
@@ -135,7 +135,13 @@
       var info = describeActivity(item);
       var row = el("div", "feed");
       var dot = el("span", "feed-dot");
-      dot.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true">' + info.icon + "</svg>";
+      var ico = document.createElement("img");
+      ico.className = "ico";
+      ico.src = info.icon;
+      ico.alt = "";
+      ico.width = 16;
+      ico.height = 16;
+      dot.appendChild(ico);
       var body = el("div");
       body.appendChild(el("b", "", info.title));
       if (info.note) {

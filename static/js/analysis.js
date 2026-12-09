@@ -15,6 +15,8 @@ var resumeTypedText = "";
 var resumePlaceholder = resume.getAttribute("placeholder") || "";
 var result = document.getElementById("analysisResult");
 var recs = document.getElementById("analysisRecs");
+var qualityPanel = document.getElementById("qualityResult");
+var qualityChecks = document.getElementById("qualityChecks");
 var statusBox = document.getElementById("analysisStatus");
 var statusText = document.getElementById("analysisStatusText");
 var errorBox = document.getElementById("analysisError");
@@ -100,8 +102,16 @@ function make(tag, className, text) {
 function clearOutput() {
     result.hidden = true;
     recs.hidden = true;
+    qualityPanel.hidden = true;
     result.classList.remove("reveal");
     recs.classList.remove("reveal");
+    qualityPanel.classList.remove("reveal");
+    qualityChecks.textContent = "";
+    document.getElementById("qualityScore").textContent = "—";
+    document.getElementById("qualityStatus").textContent = "";
+    document.getElementById("qualityStatus").className = "quality-status";
+    document.getElementById("qualitySummary").textContent = "";
+    document.getElementById("qualityNotice").textContent = "";
     rowsBox.textContent = "";
     recList.textContent = "";
     document.getElementById("analysisCounts").textContent = "";
@@ -231,6 +241,53 @@ function renderRecommendations(items) {
     });
 }
 
+function renderQuality(quality) {
+    if (!quality || !Array.isArray(quality.checks) || quality.checks.length !== 4) {
+        throw new Error("Не удалось выполнить обязательную проверку качества резюме. Повторите анализ.");
+    }
+
+    document.getElementById("qualityScore").textContent = String(quality.score);
+    var status = document.getElementById("qualityStatus");
+    status.textContent = quality.status_label || "Результат проверки";
+    status.className = "quality-status" + (
+        quality.status === "good" ? " is-good" :
+        (quality.status === "poor" ? " is-poor" : " is-attention")
+    );
+    document.getElementById("qualitySummary").textContent = quality.summary || "Проверка качества выполнена.";
+    document.getElementById("qualityNotice").textContent = quality.notice || "";
+    qualityChecks.textContent = "";
+
+    var levelLabels = { low: "Низкий риск", medium: "Умеренный риск", high: "Высокий риск" };
+    quality.checks.forEach(function (item) {
+        var card = make("section", "quality-check");
+        var head = make("div", "quality-check-head");
+        head.appendChild(make("h3", "", item.title || "Проверка качества"));
+        var level = item.level || "low";
+        head.appendChild(make("span", "quality-level is-" + level, item.level_label || levelLabels[level] || "Не оценено"));
+        card.appendChild(head);
+        card.appendChild(make("p", "", item.comment || "Нет подробного комментария."));
+
+        var evidence = Array.isArray(item.evidence) ? item.evidence : [];
+        if (evidence.length) {
+            var evidenceBox = make("div", "quality-evidence");
+            evidenceBox.appendChild(make("strong", "", "Примеры из резюме"));
+            evidence.forEach(function (quote) {
+                evidenceBox.appendChild(make("blockquote", "", "«" + quote + "»"));
+            });
+            card.appendChild(evidenceBox);
+        }
+        if (item.recommendation) {
+            var recommendation = make("p", "quality-recommendation");
+            recommendation.appendChild(make("strong", "", "Как улучшить: "));
+            recommendation.appendChild(document.createTextNode(item.recommendation));
+            card.appendChild(recommendation);
+        }
+        qualityChecks.appendChild(card);
+    });
+    qualityPanel.hidden = false;
+    O.replay(qualityPanel, "reveal");
+}
+
 function renderResult(data) {
     document.getElementById("analysisScore").textContent = String(data.score);
     document.getElementById("analysisSummaryLine").textContent =
@@ -242,6 +299,7 @@ function renderResult(data) {
         : "";
     document.getElementById("analysisNotice").textContent = [data.notice || "", saveNotice, trackerNotice].filter(Boolean).join(" ");
     renderMatrix(data.requirements);
+    renderQuality(data.quality);
     renderRequirements(data.requirements);
     renderRecommendations(data.recommendations || []);
 
@@ -298,8 +356,8 @@ analyzeBtn.addEventListener("click", async function () {
 
     var thisRequest = ++requestVersion;
     statusText.textContent = (resumeFile || vacancyFile)
-        ? "Читаем PDF-документы, извлекаем требования из вакансии и сопоставляем их с резюме…"
-        : "Извлекаем требования из вакансии и проверяем каждое по резюме…";
+        ? "Читаем документы, сопоставляем требования и проверяем качество формулировок резюме…"
+        : "Сопоставляем требования и проверяем качество формулировок резюме…";
     statusBox.classList.add("is-shown");
     analyzeBtn.disabled = true;
 
@@ -321,10 +379,18 @@ analyzeBtn.addEventListener("click", async function () {
         var data = await response.json();
         if (thisRequest !== requestVersion) return;
         if (!response.ok || data.error) {
+            if (data.quality) {
+                renderQuality(data.quality);
+                qualityPanel.scrollIntoView({ block: "start", behavior: "smooth" });
+            }
             throw new Error(data.error || "Сервер не смог выполнить анализ.");
         }
         if (!Array.isArray(data.requirements) || data.requirements.length === 0) {
+            if (data.quality) renderQuality(data.quality);
             throw new Error("Сервер не вернул список требований. Результат не сформирован.");
+        }
+        if (!data.quality || !Array.isArray(data.quality.checks) || data.quality.checks.length !== 4) {
+            throw new Error("Сервер не вернул обязательную проверку качества резюме. Повторите анализ.");
         }
         try {
             sessionStorage.setItem(interviewContextKey, JSON.stringify(data.requirements));

@@ -9,7 +9,7 @@
   "use strict";
 
   var CHEVRON = '<svg class="icon icon-sm cs-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-  var CHECK = '<svg class="icon icon-sm cs-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+  var CHECK = '<span class="cs-check ico-mask ico-check" aria-hidden="true"></span>';
   var valueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
   var indexDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "selectedIndex");
   var uid = 0;

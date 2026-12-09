@@ -523,3 +523,152 @@ html{scrollbar-gutter:stable}
 .work{grid-template-columns:240px minmax(0,1fr)}
 .docs{grid-template-columns:260px minmax(0,1fr)}
 @media(max-width:1024px){.work,.docs{grid-template-columns:minmax(0,1fr)}}
+
+
+
+/* ===== Адаптивная шапка по макету Figma ===== */
+.header{
+  min-height:clamp(76px,5.4vw,110px);
+  background:#29451B;
+  border-bottom:1px solid rgba(255,255,255,.28);
+}
+.header .shell.navbar{
+  width:100%;
+  max-width:none;
+  min-height:clamp(76px,5.4vw,110px);
+  height:auto;
+  padding-inline:clamp(20px,4.4vw,92px);
+  display:flex;
+  align-items:center;
+  gap:clamp(14px,2vw,40px);
+}
+.header .logo{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:clamp(12px,1.9vw,40px);
+  color:#fff;
+  font-size:clamp(25px,2vw,40px);
+  line-height:1;
+  letter-spacing:-.03em;
+  white-space:nowrap;
+}
+.header .logo-mark{
+  display:block;
+  flex:0 0 auto;
+  width:clamp(42px,2.75vw,56px);
+  height:clamp(42px,2.75vw,56px);
+  object-fit:contain;
+}
+.header .nav{
+  flex:0 1 auto;
+  min-width:0;
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(2px,.45vw,9px);
+}
+.header .nav a{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:clamp(48px,3.5vw,70px);
+  padding-inline:clamp(9px,1vw,20px);
+  border-radius:11px;
+  color:#fff;
+  font-size:clamp(14px,1.08vw,22px);
+  font-weight:500;
+  white-space:nowrap;
+}
+.header .nav a:hover{
+  background:rgba(255,255,255,.12);
+  color:#fff;
+  text-decoration:none;
+}
+.header .nav a[aria-current="page"]{
+  background:#BBCE72;
+  color:#29451B;
+  font-weight:700;
+}
+.header .nav-cta{
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:clamp(8px,.7vw,14px);
+}
+.header .nav-cta>.btn-primary,
+.header .nav-cta .btn-primary{
+  min-height:clamp(48px,3.5vw,70px);
+  padding-inline:clamp(14px,1.2vw,24px);
+  border:0;
+  border-radius:11px;
+  background:#BBCE72;
+  color:#29451B;
+  font-size:clamp(14px,1.08vw,22px);
+  font-weight:700;
+  white-space:nowrap;
+}
+.header .nav-cta .btn-primary:hover{background:#CCDB8A}
+.header .menu-btn{
+  display:none;
+  flex:0 0 auto;
+  width:46px;
+  height:46px;
+  border:1px solid rgba(255,255,255,.55);
+  background:#BBCE72;
+  color:#29451B;
+  border-radius:10px;
+}
+
+/* На узких ноутбуках навигация аккуратно сворачивается в меню,
+   вместо того чтобы сжимать пункты или переносить их на новую строку. */
+@media(max-width:1180px){
+  .header .shell.navbar{
+    min-height:78px;
+    padding-inline:clamp(18px,3vw,36px);
+    gap:16px;
+  }
+  .header .logo{font-size:30px;gap:14px}
+  .header .logo-mark{width:46px;height:46px}
+  .header .nav{display:none}
+  .header .nav.is-open{
+    display:flex;
+    position:absolute;
+    z-index:45;
+    top:100%;
+    left:0;
+    right:0;
+    flex-direction:column;
+    align-items:stretch;
+    gap:4px;
+    margin:0;
+    padding:12px clamp(18px,3vw,36px) 18px;
+    background:#29451B;
+    border-bottom:1px solid rgba(255,255,255,.28);
+    box-shadow:0 12px 18px rgba(0,0,0,.12);
+  }
+  .header .nav.is-open a{
+    justify-content:flex-start;
+    min-height:46px;
+    padding-inline:14px;
+    color:#fff;
+    font-size:16px;
+  }
+  .header .nav.is-open a[aria-current="page"]{
+    background:#BBCE72;
+    color:#29451B;
+  }
+  .header .menu-btn{display:flex;align-items:center;justify-content:center;margin-left:auto}
+}
+@media(max-width:560px){
+  .header .shell.navbar{
+    min-height:70px;
+    padding-inline:16px;
+    gap:10px;
+  }
+  .header .logo{font-size:25px;gap:10px}
+  .header .logo-mark{width:42px;height:42px}
+  .header .menu-btn{width:42px;height:42px}
+  .header .nav.is-open{padding:10px 16px 14px}
+}

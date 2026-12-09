@@ -29,3 +29,78 @@ input[type=email],input[type=password],.password-wrap input{width:100%;min-heigh
 .nav-cta~.menu-btn{margin-left:0}
 }
 .nav-user-name{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+
+
+/* Авторизованный пользователь в новой шапке */
+.header .nav-user{gap:10px}
+.header .nav-user-name{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  max-width:180px;
+  padding:0 16px;
+  border-radius:9px;
+  background:#BBCE72;
+  color:#29451B;
+  font-weight:700;
+}
+.header .nav-user .btn,
+.header .nav-user .btn-ghost{
+  min-height:44px;
+  padding:0 16px;
+  border:0;
+  border-radius:9px;
+  background:#29451B;
+  color:#fff;
+  font-weight:700;
+}
+.header .nav-user .btn:hover{background:#1D3211}
+@media(max-width:860px){
+  .header .nav-cta{display:flex;margin-left:0}
+  .header .nav-user-name{display:none}
+  .header .nav-cta>.btn-primary{display:none}
+  .header .nav-cta~.menu-btn{margin-left:0}
+}
+
+
+/* Акцентные элементы авторизованного пользователя в шапке */
+.header .nav-user{display:flex;align-items:center;gap:clamp(7px,.6vw,12px)}
+.header .nav-user-name{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  max-width:180px;
+  padding:0 16px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  border-radius:9px;
+  background:#BBCE72;
+  color:#29451B;
+  font-weight:700;
+}
+.header .nav-user .btn,
+.header .nav-user .btn-ghost{
+  min-height:44px;
+  padding:0 16px;
+  border:0;
+  border-radius:9px;
+  background:#29451B;
+  color:#fff;
+  font-weight:700;
+  white-space:nowrap;
+}
+.header .nav-user .btn:hover{background:#1D3211}
+
+/* На планшете и телефоне оставляем имя и выход рядом с меню,
+   а основную CTA-кнопку убираем, чтобы шапка не переполнялась. */
+@media(max-width:1180px){
+  .header .nav-cta{display:flex;margin-left:auto;gap:8px}
+  .header .nav-cta>.btn-primary{display:none}
+  .header .nav-user-name{display:none}
+  .header .nav-cta~.menu-btn{margin-left:0}
+}
+@media(max-width:560px){
+  .header .nav-user .btn,
+  .header .nav-user .btn-ghost{min-height:40px;padding-inline:12px;font-size:13px}
+}

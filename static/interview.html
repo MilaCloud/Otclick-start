@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/animations.css">
 <link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/design.css">
 <!-- Первая отрисовка ждёт, пока js/auth.js нарисует блок пользователя в шапке: без этого она могла сдвинуться. -->
 <link rel="expect" href="#scripts-ready" blocking="render">
 </head>
@@ -18,7 +19,7 @@
 <a class="skip" href="#main">Перейти к содержанию</a>
 <header class="header">
 <div class="shell navbar">
-<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="56" height="56">Fitly</a>
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.svg" alt="" width="56" height="56">Fitly</a>
 <nav class="nav" id="nav" aria-label="Основная навигация">
 <a href="index.html" data-label="Главная">Главная</a>
 <a href="analysis.html" data-label="Анализ резюме">Анализ резюме</a>
@@ -33,7 +34,7 @@
 </header>
 <main id="main">
 <div class="page-head"><div class="shell">
-<h1>Тренировка собеседования</h1>
+<h1><span class="head-ico head-ico--lime" aria-hidden="true"><img class="ico" src="assets/icon_man.svg" alt="" width="20" height="20"></span>Тренировка собеседования</h1>
 <p>Выберите желаемую вакансию — вопросы будут основаны на её требованиях и результатах анализа резюме.</p>
 </div></div>
 <div class="shell work">
@@ -106,7 +107,7 @@
 </div>
 </section>
 <aside class="panel" id="timerPanel" aria-label="Таймер и подсказки" hidden>
-<span class="label">Время на ответ</span>
+<span class="label label-ico"><span class="step-ico" aria-hidden="true"><img class="ico" src="assets/icon_clock.svg" alt="" width="20" height="20"></span>Время на ответ</span>
 <p class="timer" id="timer">02:00</p>
 <button class="btn btn-ghost btn-sm" id="timerBtn" type="button">Запустить таймер</button>
 <ul class="tips">
@@ -123,7 +124,7 @@
 <div class="shell">
 <div class="foot foot--simple">
 <div class="foot-brand">
-<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="40" height="40">Fitly</a>
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.svg" alt="" width="40" height="40">Fitly</a>
 <p>Интеллектуальный помощник для анализа резюме, подготовки к собеседованию и управления поиском работы. Учебный проект стартап-интенсива.</p>
 </div>
 <nav class="foot-nav" aria-label="Разделы продукта">

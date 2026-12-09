@@ -11,12 +11,13 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/animations.css">
 <link rel="stylesheet" href="css/auth.css">
+<link rel="stylesheet" href="css/design.css">
 </head>
 <body>
 <a class="skip" href="#main">Перейти к содержанию</a>
 <header class="header">
 <div class="shell navbar">
-<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.png" alt="" width="56" height="56">Fitly</a>
+<a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.svg" alt="" width="56" height="56">Fitly</a>
 <nav class="nav" id="nav" aria-label="Основная навигация">
 <a href="index.html" data-label="Главная">Главная</a>
 <a href="analysis.html" data-label="Анализ резюме">Анализ резюме</a>
@@ -31,8 +32,12 @@
 </header>
 <main id="main">
 <div class="shell">
+<div class="auth-layout">
+<figure class="auth-art" aria-hidden="true"><img src="assets/login_image.svg" alt="" width="528" height="528"></figure>
 <div class="auth-wrap">
-<div class="panel">
+<div class="panel auth-panel">
+<h1 class="auth-title">Добро пожаловать в Fitly</h1>
+<p class="auth-lede">Войдите, чтобы сохранять анализы, тренировки и вакансии.</p>
 <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация">
 <button class="auth-tab" id="tabLogin" type="button" role="tab" aria-selected="true">Вход</button>
 <button class="auth-tab" id="tabRegister" type="button" role="tab" aria-selected="false">Регистрация</button>
@@ -60,6 +65,7 @@
 <p class="auth-message" id="authMessage" role="alert"></p>
 <button class="btn btn-primary" id="authSubmit" type="submit">Войти</button>
 </form>
+</div>
 </div>
 </div>
 </div>
